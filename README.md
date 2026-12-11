@@ -38,7 +38,15 @@ The dataset contains 140 synthetic training descriptions, with 20 examples in ea
 
 ### Evaluation
 
-The fixed test set contains 49 descriptions with a category label and eight marked for manual review. The model alone ranked the expected category first for **44 of 49** labeled descriptions. The app combines the model with repair phrase rules. Across all 57 descriptions, it displayed **47** single-category suggestions, of which **44 matched** the expected label (93.6%). All three disagreements were cases marked for manual review. [Model results](ai/artifacts/results.json) · [App results and disagreements](ai/artifacts/app-regression.json)
+The fixed test set contains 49 descriptions with a repair category and eight labeled for manual review. Before applying a display threshold, the statistical model ranked the expected category first on 44 of the 49 categorized descriptions (89.8%). The table evaluates the suggestions actually displayed under each scoring method.
+
+| Measure on the same 57 descriptions | Statistical model alone | App with phrase rules and model |
+| --- | ---: | ---: |
+| Coverage (one category suggested / all descriptions) | 41/57 (71.9%) | 47/57 (82.5%) |
+| Agreement when shown (correct / suggested) | 38/41 (92.7%) | 44/47 (93.6%) |
+| Manual-review cases left without a single suggestion | 6/8 | 5/8 |
+
+The app displayed a single category for three descriptions labeled for manual review. For example, it suggested Cleaning and Sanitation for “Something smells in the bathroom.” That wording gives a location and a symptom but leaves the source of the odor unclear. [Model evaluation](ai/artifacts/results.json) · [App evaluation and disagreements](ai/artifacts/app-regression.json)
 
 ## Workflow and Architecture
 
