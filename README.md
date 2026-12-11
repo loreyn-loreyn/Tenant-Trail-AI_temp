@@ -26,7 +26,7 @@ The [dataset](ai/data/reports.json) contains 140 synthetic training reports, 20 
 | Correct among displayed app suggestions | 36/37 (97.3%) | 44/47 (93.6%) |
 | Correct app suggestions across all reports | 36/57 | 44/57 |
 
-The update produced eight additional correct suggestions and two additional incorrect suggestions. All three current disagreements were on manual-review cases. Performance on real tenant reports remains unmeasured. [Model evaluation](ai/artifacts/results.json) ? [App evaluation and disagreements](ai/artifacts/app-regression.json)
+The update produced eight additional correct suggestions and two additional incorrect suggestions. All three current disagreements were on manual-review cases. Performance on real tenant reports remains unmeasured. [Model evaluation](ai/artifacts/results.json) · [App evaluation and disagreements](ai/artifacts/app-regression.json)
 
 ## Run and reproduce
 
@@ -49,9 +49,9 @@ dart integration/check.dart
 python integration/evaluate_app.py ../tenant_trail
 ```
 
-[Android release](https://github.com/loreyn-loreyn/Tenant-Trail-AI/releases/tag/v1.2.0) ? [Presentation](presentation.mp4)
+[Android release](https://github.com/loreyn-loreyn/Tenant-Trail-AI/releases/tag/v1.2.0) · [Presentation](presentation.mp4)
 
 ## References
 
-- Manning, Raghavan and Sch?tze. [Naive Bayes text classification](https://nlp.stanford.edu/IR-book/html/htmledition/naive-bayes-text-classification-1.html).
-- Manning, Raghavan and Sch?tze. [Scoring and the vector space model](https://nlp.stanford.edu/IR-book/html/htmledition/scoring-term-weighting-and-the-vector-space-model-1.html).
+- Manning, Raghavan and Schütze. [Naive Bayes text classification](https://nlp.stanford.edu/IR-book/html/htmledition/naive-bayes-text-classification-1.html).
+- Manning, Raghavan and Schütze. [Scoring and the vector space model](https://nlp.stanford.edu/IR-book/html/htmledition/scoring-term-weighting-and-the-vector-space-model-1.html).
