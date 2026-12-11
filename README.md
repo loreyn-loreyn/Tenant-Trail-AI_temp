@@ -23,12 +23,14 @@ Tenant Trail helps tenants report maintenance problems and landlords track repai
 
 ## Key Features
 
-| Screen | What the user can do |
-| --- | --- |
-| Log Issue | Enter a description and review a suggested category. For example, "broken doorknob" suggests Structural Damage and "water keeps pooling the sink" suggests Plumbing. The reporter chooses the final category. |
-| Log Issue | Review urgency cues, check a photo for brightness and detail, and compare open reports from the same unit before filing another report. Similarity uses TF-IDF and cosine scoring. |
-| Issue Details | Read a summary drawn from the recorded status, schedule and timeline. |
-| Landlord Home | See the median time from report to resolution for categories with at least three completed cases with valid timestamps. |
+| Feature and screen | Method | What the user sees |
+| --- | --- | --- |
+| Category suggestion · Log Issue | Repair phrase rules and a trained text classifier | A category to review. In the tested examples, “broken doorknob” suggests Structural Damage and “water keeps pooling the sink” suggests Plumbing. |
+| Urgency review · Log Issue | Phrase rules for hazards, loss of service and cosmetic damage | An urgency suggestion tied to the wording. For example, “no water” triggers a suggestion of **Mid** urgency. |
+| Photo quality · Log Issue | Brightness and neighboring-pixel differences in a reduced image | A prompt when the image appears dark or lacks detail. |
+| Similar reports · Log Issue | TF-IDF and cosine similarity on eligible open reports for the same unit | Up to three possible matches for the reporter to inspect. |
+| Repair summary · Issue Details | Recorded status, schedule and timeline, with a note selected from recent entries when available | A summary of the recorded repair history. |
+| Resolution time · Landlord Home | Median elapsed time from report to resolution within a repair category | A historical estimate when at least three completed cases have usable timestamps. |
 
 ## Repair Category Classification
 
