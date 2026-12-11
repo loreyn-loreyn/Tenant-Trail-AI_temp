@@ -4,8 +4,16 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../backend/models/enums.dart';
+import '../../../backend/models/issue.dart';
 import '../../../backend/repositories/issue_repository.dart';
+import '../../issue_details/open_issue_details.dart';
+import '../data/category_model_asset.dart';
 import '../data/evidence_photo_compressor.dart';
+import '../data/evidence_quality.dart';
+import '../data/repair_text_signals.dart';
+import '../data/repair_urgency.dart';
+import '../data/similar_reports.dart';
 import '../models/repair_issue.dart';
 import '../models/rental_property.dart';
 import 'evidence_camera_screen.dart';
@@ -37,6 +45,8 @@ class LogIssueForm extends StatefulWidget {
     this.onDraftRestored,
     this.noLocationNotice,
     this.recoverLostEvidence = false,
+    this.issueRepository,
+    this.reporterRole,
   });
 
   final RepairIssueDraft? initialDraft;
@@ -61,6 +71,8 @@ class LogIssueForm extends StatefulWidget {
   final ValueChanged<RepairIssueDraft>? onDraftRestored;
   final String? noLocationNotice;
   final bool recoverLostEvidence;
+  final IssueRepository? issueRepository;
+  final UserRole? reporterRole;
 
   @override
   State<LogIssueForm> createState() => _LogIssueFormState();
@@ -98,6 +110,9 @@ class _LogIssueFormState extends State<LogIssueForm> {
   bool _picking = false;
   bool _deleting = false;
   bool _removingPhoto = false;
+  bool _suggestingCategory = false;
+  bool _checkingSimilar = false;
+  String? get _selectedUnitId => (widget.location ?? widget.draftLocation)?.unitId;
 
   bool get _busy =>
       _posting || _saving || _picking || _deleting || _removingPhoto;
@@ -216,6 +231,194 @@ class _LogIssueFormState extends State<LogIssueForm> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _suggestCategory() async {
+    final description = _description.text.trim();
+    if (_busy || _suggestingCategory || description.isEmpty) return;
+
+    final draftId = _draftId;
+    bool isCurrentReport() =>
+        mounted &&
+        !_busy &&
+        _draftId == draftId &&
+        _description.text.trim() == description;
+
+    FocusScope.of(context).unfocus();
+    setState(() => _suggestingCategory = true);
+    try {
+      final suggester = await loadCategoryModel();
+      final category = suggester.suggest(description);
+      if (!mounted || !isCurrentReport()) return;
+      if (category == null) {
+        final clues = repairCategoryClues(description);
+        if (clues.length > 1) {
+          final choice = await _choosePossibleCategory(clues);
+          if (choice != null && isCurrentReport()) {
+            setState(() => _category = choice);
+          }
+        } else {
+          _feedback('No AI suggestion. Choose a category manually.');
+        }
+        return;
+      }
+
+      final apply = await _confirmChoice(
+        title: 'AI category suggestion',
+        message: category,
+        action: 'Apply category',
+      );
+      if (apply && isCurrentReport()) {
+        setState(() => _category = category);
+      }
+    } catch (_) {
+      if (isCurrentReport()) {
+        _feedback('AI suggestions are unavailable. Choose a category manually.');
+      }
+    } finally {
+      if (mounted) setState(() => _suggestingCategory = false);
+    }
+  }
+
+  Future<String?> _choosePossibleCategory(Set<String> categories) =>
+      showDialog<String>(
+        context: context,
+        builder: (dialogContext) => SimpleDialog(
+          title: const Text('Which issue are you reporting?'),
+          children: [
+            for (final category in categories)
+              SimpleDialogOption(
+                onPressed: () => Navigator.of(dialogContext).pop(category),
+                child: Text(category),
+              ),
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Choose manually'),
+            ),
+          ],
+        ),
+      );
+
+  Future<bool> _confirmChoice({
+    required String title,
+    required String message,
+    required String action,
+    String cancel = 'Cancel',
+  }) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(title),
+          content: Text(message),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(action),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+
+  Future<void> _reviewUrgency() async {
+    final description = _description.text.trim();
+    final draftId = _draftId;
+    if (_busy || description.isEmpty) return;
+
+    FocusScope.of(context).unfocus();
+    final suggestion = repairUrgencySuggestion(description);
+    if (suggestion == null) {
+      _feedback('No clear urgency clue. Choose an urgency based on what you observed.');
+      return;
+    }
+    if (_urgency == IssueUrgencyChoice.high &&
+        suggestion.level != IssueUrgencyChoice.high) {
+      _feedback('Your selected High urgency has been kept.');
+      return;
+    }
+    final label = switch (suggestion.level) {
+      IssueUrgencyChoice.low => 'Low',
+      IssueUrgencyChoice.mid => 'Mid',
+      IssueUrgencyChoice.high => 'High',
+    };
+    final apply = await _confirmChoice(
+      title: 'Suggested urgency: $label',
+      message: 'Your description mentions “${suggestion.cue}”. Review the suggestion based on what you observed.',
+      action: 'Apply urgency',
+    );
+    if (apply && mounted && !_busy && _draftId == draftId &&
+        _description.text.trim() == description) {
+      setState(() => _urgency = suggestion.level);
+    }
+  }
+
+  Future<void> _checkSimilarReports() async {
+    final description = _description.text.trim();
+    final unitId = _selectedUnitId;
+    final repository = widget.issueRepository;
+    final role = widget.reporterRole;
+    if (_busy || _checkingSimilar || description.isEmpty ||
+        unitId == null || repository == null || role == null) {
+      return;
+    }
+
+    final draftId = _draftId;
+    bool isCurrentReport() =>
+        mounted && !_busy && _selectedUnitId == unitId &&
+        _draftId == draftId && _description.text.trim() == description;
+    FocusScope.of(context).unfocus();
+    setState(() => _checkingSimilar = true);
+    try {
+      final matches = await findSimilarOpenReports(
+        repository,
+        unitId: unitId,
+        description: description,
+      );
+      if (!mounted || !isCurrentReport()) return;
+      if (matches.isEmpty) {
+        _feedback('No similar open reports found in the recent history for this unit.');
+        return;
+      }
+      final selected = await showDialog<Issue>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Possible duplicate reports'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Open a report to compare, or continue with this report.'),
+                for (final match in matches)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(match.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(match.status.label),
+                    onTap: () => Navigator.of(dialogContext).pop(match),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Continue report'),
+            ),
+          ],
+        ),
+      );
+      if (selected != null && mounted && isCurrentReport()) {
+        await openIssueDetails(context: context, issueId: selected.id, role: role);
+      }
+    } catch (_) {
+      if (isCurrentReport()) _feedback('Couldn’t check similar reports. You can still continue.');
+    } finally {
+      if (mounted) setState(() => _checkingSimilar = false);
+    }
+  }
+
   RepairIssueDraft _buildDraftSnapshot() {
     final location = widget.draftLocation ?? widget.location;
     return (
@@ -255,7 +458,22 @@ class _LogIssueFormState extends State<LogIssueForm> {
               maxHeight: 1920,
               requestFullMetadata: false,
             );
-      if (mounted && photo != null) {
+      if (!mounted || photo == null) return;
+      final quality = await checkEvidenceQuality(photo);
+      if (!mounted) return;
+      if (quality != null) {
+        final keep = await _confirmChoice(
+          title: 'Check photo quality',
+          message: switch (quality) {
+            EvidenceQuality.dark => 'This photo looks very dark. A brighter photo may show the issue more clearly.',
+            EvidenceQuality.lowDetail => 'This photo has little visible detail. A sharper photo may make the issue easier to see.',
+          },
+          action: 'Keep photo',
+          cancel: 'Choose another',
+        );
+        if (!keep || !mounted) return;
+      }
+      if (_photos.length < IssuePhotos.maxPhotos) {
         setState(() {
           _photos.add(_EvidencePhoto.local(photo));
           _publishError = null;
@@ -787,6 +1005,44 @@ class _LogIssueFormState extends State<LogIssueForm> {
                       controller: _description,
                       validate: _validate,
                       counterInside: true,
+                    ),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: _description,
+                        builder: (context, value, _) {
+                          final canReview = !_busy && value.text.trim().isNotEmpty;
+                          return Wrap(
+                            spacing: 8,
+                            children: [
+                              TextButton.icon(
+                                onPressed: canReview && !_suggestingCategory
+                                    ? _suggestCategory
+                                    : null,
+                                icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+                                label: Text(
+                                  _suggestingCategory
+                                      ? 'Checking category…'
+                                      : 'Suggest category with AI',
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: canReview ? _reviewUrgency : null,
+                                child: const Text('Review urgency'),
+                              ),
+                              if (widget.issueRepository != null && widget.reporterRole != null)
+                                TextButton(
+                                  onPressed: canReview && !_checkingSimilar && _selectedUnitId != null
+                                      ? _checkSimilarReports
+                                      : null,
+                                  child: Text(_checkingSimilar
+                                      ? 'Checking reports…'
+                                      : 'Check similar reports'),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
                     ),
                     const SizedBox(height: 24),
                     IssuePhotos(

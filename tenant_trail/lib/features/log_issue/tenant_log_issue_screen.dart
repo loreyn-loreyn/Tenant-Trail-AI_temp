@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../backend/models/enums.dart';
 import '../../backend/repositories/issue_repository.dart';
 import 'data/evidence_photo_compressor.dart';
 import 'data/log_issue_repository_adapter.dart';
@@ -177,6 +178,8 @@ class _TenantLogIssueScreenState extends State<TenantLogIssueScreen> {
     final location = _effectiveLocation;
 
     return LogIssueForm(
+      issueRepository: repository,
+      reporterRole: UserRole.tenant,
       location: location,
       draftLocation: location,
       noLocationNotice: location == null ? _noLocationNotice : null,

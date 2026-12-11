@@ -14,6 +14,7 @@ class LandlordHomeData {
     required this.openIssuesByUnit,
     required this.pendingRequests,
     this.managedUnitsById = const {},
+    this.recentResolved = const [],
   });
 
   final String landlordName;
@@ -22,6 +23,7 @@ class LandlordHomeData {
   final Map<String, int> openIssuesByUnit;
   final List<Issue> pendingRequests;
   final Map<String, LandlordManagedUnit> managedUnitsById;
+  final List<Issue> recentResolved;
 
   int get totalUnits => units.length;
 }
@@ -119,6 +121,8 @@ final landlordHomeProvider = FutureProvider.autoDispose<LandlordHomeData>((
 
   // Display the newest requests first.
   pendingRequests.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  final resolved = issues.where((issue) => issue.status == IssueStatus.resolved).toList()
+    ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
   return LandlordHomeData(
     landlordName: landlordName,
@@ -127,5 +131,6 @@ final landlordHomeProvider = FutureProvider.autoDispose<LandlordHomeData>((
     openIssuesByUnit: openIssuesByUnit,
     pendingRequests: pendingRequests,
     managedUnitsById: managedUnitsById,
+    recentResolved: resolved.take(12).toList(growable: false),
   );
 });

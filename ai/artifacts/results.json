@@ -1,0 +1,608 @@
+{
+  "test_count": 57,
+  "supported_test_count": 49,
+  "vocabulary_size": 470,
+  "raw_top_1_correct": 44,
+  "raw_top_1_accuracy": 0.8979591836734694,
+  "majority_baseline_accuracy": 0.14285714285714285,
+  "macro_f1": 0.8929070929070929,
+  "policy": {
+    "minimum_terms": 1,
+    "minimum_margin": 0.75
+  },
+  "coverage": 0.7192982456140351,
+  "suggestions_shown": 41,
+  "suggestions_correct": 38,
+  "accuracy_when_shown": 0.926829268292683,
+  "manual_review_deferred": 6,
+  "manual_review_expected": 8,
+  "per_category": {
+    "Appliances": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 7
+    },
+    "Cleaning and Sanitation": {
+      "precision": 0.875,
+      "recall": 1.0,
+      "f1": 0.9333333333333333,
+      "support": 7
+    },
+    "Electrical": {
+      "precision": 0.875,
+      "recall": 1.0,
+      "f1": 0.9333333333333333,
+      "support": 7
+    },
+    "Pest Control": {
+      "precision": 1.0,
+      "recall": 0.8571428571428571,
+      "f1": 0.9230769230769231,
+      "support": 7
+    },
+    "Plumbing": {
+      "precision": 0.875,
+      "recall": 1.0,
+      "f1": 0.9333333333333333,
+      "support": 7
+    },
+    "Structural Damage": {
+      "precision": 1.0,
+      "recall": 0.5714285714285714,
+      "f1": 0.7272727272727273,
+      "support": 7
+    },
+    "Water Leakage": {
+      "precision": 0.75,
+      "recall": 0.8571428571428571,
+      "f1": 0.8,
+      "support": 7
+    }
+  },
+  "confusion_with_abstention": {
+    "Appliances": {
+      "Appliances": 6,
+      "Cleaning and Sanitation": 0,
+      "Electrical": 0,
+      "Pest Control": 0,
+      "Plumbing": 0,
+      "Structural Damage": 0,
+      "Water Leakage": 0,
+      "Manual review": 1
+    },
+    "Cleaning and Sanitation": {
+      "Appliances": 0,
+      "Cleaning and Sanitation": 7,
+      "Electrical": 0,
+      "Pest Control": 0,
+      "Plumbing": 0,
+      "Structural Damage": 0,
+      "Water Leakage": 0,
+      "Manual review": 0
+    },
+    "Electrical": {
+      "Appliances": 0,
+      "Cleaning and Sanitation": 0,
+      "Electrical": 6,
+      "Pest Control": 0,
+      "Plumbing": 0,
+      "Structural Damage": 0,
+      "Water Leakage": 0,
+      "Manual review": 1
+    },
+    "Pest Control": {
+      "Appliances": 0,
+      "Cleaning and Sanitation": 0,
+      "Electrical": 0,
+      "Pest Control": 4,
+      "Plumbing": 0,
+      "Structural Damage": 0,
+      "Water Leakage": 0,
+      "Manual review": 3
+    },
+    "Plumbing": {
+      "Appliances": 0,
+      "Cleaning and Sanitation": 0,
+      "Electrical": 0,
+      "Pest Control": 0,
+      "Plumbing": 7,
+      "Structural Damage": 0,
+      "Water Leakage": 0,
+      "Manual review": 0
+    },
+    "Structural Damage": {
+      "Appliances": 0,
+      "Cleaning and Sanitation": 0,
+      "Electrical": 0,
+      "Pest Control": 0,
+      "Plumbing": 0,
+      "Structural Damage": 3,
+      "Water Leakage": 1,
+      "Manual review": 3
+    },
+    "Water Leakage": {
+      "Appliances": 0,
+      "Cleaning and Sanitation": 0,
+      "Electrical": 0,
+      "Pest Control": 0,
+      "Plumbing": 0,
+      "Structural Damage": 0,
+      "Water Leakage": 5,
+      "Manual review": 2
+    },
+    "Manual review": {
+      "Appliances": 0,
+      "Cleaning and Sanitation": 1,
+      "Electrical": 1,
+      "Pest Control": 0,
+      "Plumbing": 0,
+      "Structural Damage": 0,
+      "Water Leakage": 0,
+      "Manual review": 6
+    }
+  },
+  "predictions": [
+    {
+      "description": "Every time I flush, the bowl fills right to the rim.",
+      "expected": "Plumbing",
+      "top_category": "Plumbing",
+      "log_margin": 3.3070753920213747,
+      "known_terms": 4,
+      "suggestion": "Plumbing"
+    },
+    {
+      "description": "The shower flow has dropped to a tiny stream.",
+      "expected": "Plumbing",
+      "top_category": "Plumbing",
+      "log_margin": 0.869229737053768,
+      "known_terms": 2,
+      "suggestion": "Plumbing"
+    },
+    {
+      "description": "Dirty water comes up the bathroom sink when the tub empties.",
+      "expected": "Plumbing",
+      "top_category": "Plumbing",
+      "log_margin": 4.047677722714781,
+      "known_terms": 7,
+      "suggestion": "Plumbing"
+    },
+    {
+      "description": "Mahina yung pressure ng tubig sa shower.",
+      "expected": "Plumbing",
+      "top_category": "Plumbing",
+      "log_margin": 3.0155998958354715,
+      "known_terms": 3,
+      "suggestion": "Plumbing"
+    },
+    {
+      "description": "For three days the kitchen basin has taken half an hour to empty.",
+      "expected": "Plumbing",
+      "top_category": "Plumbing",
+      "log_margin": 1.3157028688893107,
+      "known_terms": 3,
+      "suggestion": "Plumbing"
+    },
+    {
+      "description": "The toilet is constantly refilling without anyone touching it.",
+      "expected": "Plumbing",
+      "top_category": "Plumbing",
+      "log_margin": 2.26245071515552,
+      "known_terms": 3,
+      "suggestion": "Plumbing"
+    },
+    {
+      "description": "The faucet stem moves but the tap will not open.",
+      "expected": "Plumbing",
+      "top_category": "Plumbing",
+      "log_margin": 2.2082505946890834,
+      "known_terms": 4,
+      "suggestion": "Plumbing"
+    },
+    {
+      "description": "The living room breaker keeps cutting the lights out.",
+      "expected": "Electrical",
+      "top_category": "Electrical",
+      "log_margin": 3.2377558154669543,
+      "known_terms": 6,
+      "suggestion": "Electrical"
+    },
+    {
+      "description": "Plugging anything into the outlet produces a flash.",
+      "expected": "Electrical",
+      "top_category": "Electrical",
+      "log_margin": 0.9461417244336587,
+      "known_terms": 3,
+      "suggestion": "Electrical"
+    },
+    {
+      "description": "Umiinit yung socket at amoy sunog.",
+      "expected": "Electrical",
+      "top_category": "Electrical",
+      "log_margin": 1.0784095813505905,
+      "known_terms": 1,
+      "suggestion": "Electrical"
+    },
+    {
+      "description": "The ceiling lamp blinks even with a replacement bulb.",
+      "expected": "Electrical",
+      "top_category": "Electrical",
+      "log_margin": 2.119242865092506,
+      "known_terms": 4,
+      "suggestion": "Electrical"
+    },
+    {
+      "description": "The power has gone from both sides of the bedroom.",
+      "expected": "Electrical",
+      "top_category": "Electrical",
+      "log_margin": 1.4061950228262283,
+      "known_terms": 2,
+      "suggestion": "Electrical"
+    },
+    {
+      "description": "I can hear a faint sizzling from the light switch.",
+      "expected": "Electrical",
+      "top_category": "Electrical",
+      "log_margin": 2.9839143157708676,
+      "known_terms": 3,
+      "suggestion": "Electrical"
+    },
+    {
+      "description": "Insulation has peeled off the cable above the fixture.",
+      "expected": "Electrical",
+      "top_category": "Electrical",
+      "log_margin": 0.7229981731194499,
+      "known_terms": 3,
+      "suggestion": null
+    },
+    {
+      "description": "The bathroom ceiling has started bowing in the middle.",
+      "expected": "Structural Damage",
+      "top_category": "Electrical",
+      "log_margin": 0.27766536865523506,
+      "known_terms": 3,
+      "suggestion": null
+    },
+    {
+      "description": "A long crack is opening beside the front door.",
+      "expected": "Structural Damage",
+      "top_category": "Structural Damage",
+      "log_margin": 1.4716557683730755,
+      "known_terms": 3,
+      "suggestion": "Structural Damage"
+    },
+    {
+      "description": "Several pieces of concrete have broken off the outside step.",
+      "expected": "Structural Damage",
+      "top_category": "Structural Damage",
+      "log_margin": 3.1712916240789184,
+      "known_terms": 6,
+      "suggestion": "Structural Damage"
+    },
+    {
+      "description": "Umaangat ang floor tiles at may bitak sa sahig.",
+      "expected": "Structural Damage",
+      "top_category": "Structural Damage",
+      "log_margin": 0.7234763211580368,
+      "known_terms": 2,
+      "suggestion": null
+    },
+    {
+      "description": "The guardrail on the landing moves when leaned on.",
+      "expected": "Structural Damage",
+      "top_category": "Cleaning and Sanitation",
+      "log_margin": 0.3903005378091189,
+      "known_terms": 1,
+      "suggestion": null
+    },
+    {
+      "description": "The bedroom floor flexes under my weight.",
+      "expected": "Structural Damage",
+      "top_category": "Water Leakage",
+      "log_margin": 1.1310339170713064,
+      "known_terms": 3,
+      "suggestion": "Water Leakage"
+    },
+    {
+      "description": "The wall panel shifted enough to jam the door.",
+      "expected": "Structural Damage",
+      "top_category": "Structural Damage",
+      "log_margin": 1.60547008644863,
+      "known_terms": 4,
+      "suggestion": "Structural Damage"
+    },
+    {
+      "description": "The microwave turns on but it does not warm the meal.",
+      "expected": "Appliances",
+      "top_category": "Appliances",
+      "log_margin": 2.7482515445162115,
+      "known_terms": 4,
+      "suggestion": "Appliances"
+    },
+    {
+      "description": "The oven stays cold even after preheating for twenty minutes.",
+      "expected": "Appliances",
+      "top_category": "Appliances",
+      "log_margin": 2.5651754054650553,
+      "known_terms": 6,
+      "suggestion": "Appliances"
+    },
+    {
+      "description": "Hindi na lumalamig yung aircon kahit umaandar.",
+      "expected": "Appliances",
+      "top_category": "Appliances",
+      "log_margin": 0.7065700497359177,
+      "known_terms": 2,
+      "suggestion": null
+    },
+    {
+      "description": "The washer won't finish a load and flashes an error code.",
+      "expected": "Appliances",
+      "top_category": "Appliances",
+      "log_margin": 1.365989618191854,
+      "known_terms": 2,
+      "suggestion": "Appliances"
+    },
+    {
+      "description": "Milk in the fridge has gone warm even though the light works.",
+      "expected": "Appliances",
+      "top_category": "Appliances",
+      "log_margin": 1.1488639679356147,
+      "known_terms": 5,
+      "suggestion": "Appliances"
+    },
+    {
+      "description": "The dryer tumbles the clothes but they never get dry.",
+      "expected": "Appliances",
+      "top_category": "Appliances",
+      "log_margin": 2.1463321714107124,
+      "known_terms": 5,
+      "suggestion": "Appliances"
+    },
+    {
+      "description": "The back stove burner has stopped heating.",
+      "expected": "Appliances",
+      "top_category": "Appliances",
+      "log_margin": 2.2374259207502263,
+      "known_terms": 4,
+      "suggestion": "Appliances"
+    },
+    {
+      "description": "Water droplets fall from the bathroom ceiling after the upstairs unit showers.",
+      "expected": "Water Leakage",
+      "top_category": "Water Leakage",
+      "log_margin": 3.4193781174762776,
+      "known_terms": 7,
+      "suggestion": "Water Leakage"
+    },
+    {
+      "description": "A rainstorm leaves a wet strip below the bedroom window.",
+      "expected": "Water Leakage",
+      "top_category": "Water Leakage",
+      "log_margin": 2.3426376376993616,
+      "known_terms": 5,
+      "suggestion": "Water Leakage"
+    },
+    {
+      "description": "May tumutulong tubig sa kisame kapag umuulan.",
+      "expected": "Water Leakage",
+      "top_category": "Plumbing",
+      "log_margin": 0.6696166831497514,
+      "known_terms": 1,
+      "suggestion": null
+    },
+    {
+      "description": "The cabinet under the kitchen basin is damp from a dripping connection.",
+      "expected": "Water Leakage",
+      "top_category": "Water Leakage",
+      "log_margin": 1.5806882020332367,
+      "known_terms": 7,
+      "suggestion": "Water Leakage"
+    },
+    {
+      "description": "A brown patch by the ceiling seam gets bigger after rain.",
+      "expected": "Water Leakage",
+      "top_category": "Water Leakage",
+      "log_margin": 6.221916823586142,
+      "known_terms": 7,
+      "suggestion": "Water Leakage"
+    },
+    {
+      "description": "The hallway carpet gets soaked along the balcony entrance in storms.",
+      "expected": "Water Leakage",
+      "top_category": "Water Leakage",
+      "log_margin": 0.5224243660535777,
+      "known_terms": 6,
+      "suggestion": null
+    },
+    {
+      "description": "Water is escaping from the joint behind the laundry hose.",
+      "expected": "Water Leakage",
+      "top_category": "Water Leakage",
+      "log_margin": 0.842356033551436,
+      "known_terms": 5,
+      "suggestion": "Water Leakage"
+    },
+    {
+      "description": "We see roaches near the dishwasher after midnight.",
+      "expected": "Pest Control",
+      "top_category": "Water Leakage",
+      "log_margin": 0.10253139863145933,
+      "known_terms": 4,
+      "suggestion": null
+    },
+    {
+      "description": "A mouse chewed into the rice sack and left droppings.",
+      "expected": "Pest Control",
+      "top_category": "Pest Control",
+      "log_margin": 1.9425246600814923,
+      "known_terms": 5,
+      "suggestion": "Pest Control"
+    },
+    {
+      "description": "May daga sa ilalim ng kitchen sink.",
+      "expected": "Pest Control",
+      "top_category": "Pest Control",
+      "log_margin": 0.38180406209255935,
+      "known_terms": 4,
+      "suggestion": null
+    },
+    {
+      "description": "A row of ants crosses the sill every morning.",
+      "expected": "Pest Control",
+      "top_category": "Pest Control",
+      "log_margin": 1.139017703303148,
+      "known_terms": 2,
+      "suggestion": "Pest Control"
+    },
+    {
+      "description": "I found small bugs and bites after sleeping on the mattress.",
+      "expected": "Pest Control",
+      "top_category": "Pest Control",
+      "log_margin": 4.52212286917775,
+      "known_terms": 6,
+      "suggestion": "Pest Control"
+    },
+    {
+      "description": "The wooden shelves have fresh termite dust under them.",
+      "expected": "Pest Control",
+      "top_category": "Pest Control",
+      "log_margin": 1.5069065138026403,
+      "known_terms": 4,
+      "suggestion": "Pest Control"
+    },
+    {
+      "description": "A wasp nest is attached above our doorway.",
+      "expected": "Pest Control",
+      "top_category": "Pest Control",
+      "log_margin": 0.006796943011838863,
+      "known_terms": 4,
+      "suggestion": null
+    },
+    {
+      "description": "Uncollected garbage bags are stacked by the shared entrance.",
+      "expected": "Cleaning and Sanitation",
+      "top_category": "Cleaning and Sanitation",
+      "log_margin": 4.043753144066084,
+      "known_terms": 3,
+      "suggestion": "Cleaning and Sanitation"
+    },
+    {
+      "description": "Someone left rotten leftovers on the lobby bench.",
+      "expected": "Cleaning and Sanitation",
+      "top_category": "Cleaning and Sanitation",
+      "log_margin": 2.41745142557998,
+      "known_terms": 4,
+      "suggestion": "Cleaning and Sanitation"
+    },
+    {
+      "description": "Mabaho ang basura sa shared hallway.",
+      "expected": "Cleaning and Sanitation",
+      "top_category": "Cleaning and Sanitation",
+      "log_margin": 2.312601796790588,
+      "known_terms": 3,
+      "suggestion": "Cleaning and Sanitation"
+    },
+    {
+      "description": "There is a large sticky spill on the laundry room floor.",
+      "expected": "Cleaning and Sanitation",
+      "top_category": "Cleaning and Sanitation",
+      "log_margin": 3.492531516661842,
+      "known_terms": 6,
+      "suggestion": "Cleaning and Sanitation"
+    },
+    {
+      "description": "The bathroom everyone shares has not been cleaned all week.",
+      "expected": "Cleaning and Sanitation",
+      "top_category": "Cleaning and Sanitation",
+      "log_margin": 1.412961126552645,
+      "known_terms": 4,
+      "suggestion": "Cleaning and Sanitation"
+    },
+    {
+      "description": "The rubbish bin area has loose food waste and a terrible odor.",
+      "expected": "Cleaning and Sanitation",
+      "top_category": "Cleaning and Sanitation",
+      "log_margin": 5.39283688670583,
+      "known_terms": 7,
+      "suggestion": "Cleaning and Sanitation"
+    },
+    {
+      "description": "The stair carpet is covered with spilled sauce and dirt.",
+      "expected": "Cleaning and Sanitation",
+      "top_category": "Cleaning and Sanitation",
+      "log_margin": 2.696765870744553,
+      "known_terms": 5,
+      "suggestion": "Cleaning and Sanitation"
+    },
+    {
+      "description": "Need help ASAP.",
+      "expected": "Manual review",
+      "top_category": "Appliances",
+      "log_margin": 0.0,
+      "known_terms": 0,
+      "suggestion": null
+    },
+    {
+      "description": "Please send the building rules for having a visitor.",
+      "expected": "Manual review",
+      "top_category": "Appliances",
+      "log_margin": 0.0,
+      "known_terms": 0,
+      "suggestion": null
+    },
+    {
+      "description": "I need a copy of my lease.",
+      "expected": "Manual review",
+      "top_category": "Appliances",
+      "log_margin": 0.0,
+      "known_terms": 0,
+      "suggestion": null
+    },
+    {
+      "description": "The breaker trips and rainwater is dripping from the roof.",
+      "expected": "Manual review",
+      "top_category": "Water Leakage",
+      "log_margin": 0.6433955262941069,
+      "known_terms": 5,
+      "suggestion": null
+    },
+    {
+      "description": "Something smells in the bathroom.",
+      "expected": "Manual review",
+      "top_category": "Cleaning and Sanitation",
+      "log_margin": 0.8176080187473573,
+      "known_terms": 2,
+      "suggestion": "Cleaning and Sanitation"
+    },
+    {
+      "description": "The door buzzer stopped working after someone moved out.",
+      "expected": "Manual review",
+      "top_category": "Electrical",
+      "log_margin": 0.9351707224729111,
+      "known_terms": 6,
+      "suggestion": "Electrical"
+    },
+    {
+      "description": "Basag ang doorknob.",
+      "expected": "Manual review",
+      "top_category": "Appliances",
+      "log_margin": 0.0,
+      "known_terms": 0,
+      "suggestion": null
+    },
+    {
+      "description": "Can someone check the unit tomorrow?",
+      "expected": "Manual review",
+      "top_category": "Cleaning and Sanitation",
+      "log_margin": 0.006677802531029897,
+      "known_terms": 2,
+      "suggestion": null
+    }
+  ],
+  "split_sizes": {
+    "train": 140,
+    "validation": 34,
+    "test": 57
+  }
+}

@@ -15,6 +15,7 @@ import '../home/landlord/landlord_home_provider.dart';
 import '../home/tenant/tenant_home_provider.dart';
 import 'models/trail_step.dart';
 import 'utils/detail_format.dart';
+import 'utils/repair_summary.dart';
 import 'widgets/notes_tab.dart';
 import 'widgets/photos_tab.dart';
 import 'widgets/schedule_card.dart';
@@ -439,9 +440,57 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
               ),
             ),
           ),
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.more_vert, color: DetailColors.neutral),
+          if (_data case final detail?)
+            TextButton(
+              onPressed: () => _showRepairSummary(detail),
+              child: const Text('Summary'),
+            )
+          else
+            const SizedBox(width: 48),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showRepairSummary(IssueDetailData detail) async {
+    final latestEvent = detail.events.lastOrNull;
+    final note = selectRepairSummaryNote(detail);
+    final schedule = detail.schedule;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Repair summary'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Status: ${detail.issue.status.label}'),
+              if (latestEvent != null) ...[
+                const SizedBox(height: 12),
+                Text('Latest history event: ${latestEvent.type.label}'),
+                Text(fmtDateTime(latestEvent.createdAt)),
+              ],
+              if (schedule != null &&
+                  detail.issue.status != IssueStatus.resolved &&
+                  detail.issue.status != IssueStatus.declined) ...[
+                const SizedBox(height: 12),
+                Text('Schedule: ${schedule.status.label}'),
+                if (schedule.status != ScheduleStatus.rescheduleRequested)
+                  Text(fmtRange(schedule.startsAt, schedule.endsAt)),
+              ],
+              if (note != null) ...[
+                const SizedBox(height: 12),
+                Text('Note from ${fmtDateYear(note.createdAt)}'),
+                Text('“${note.body.trim()}”', maxLines: 5, overflow: TextOverflow.ellipsis),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Close'),
           ),
         ],
       ),

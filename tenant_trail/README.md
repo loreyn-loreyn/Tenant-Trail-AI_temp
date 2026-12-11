@@ -15,3 +15,7 @@ A few resources to get you started if this is your first Flutter project:
 For help getting started with Flutter development, view the
 [online documentation](https://docs.flutter.dev/), which offers tutorials,
 samples, guidance on mobile development, and a full API reference.
+
+## Repair assistance
+
+After signing in, use Log Issue to request a category suggestion, review urgency cues, compare similar open reports for the same unit and check evidence photos. Issue Details summarizes the recorded repair history. Landlord Home estimates resolution time from completed cases. Category inference runs on the device.

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../backend/models/enums.dart';
 import '../../backend/repositories/issue_repository.dart';
 import 'data/evidence_photo_compressor.dart';
 import 'data/log_issue_repository_adapter.dart';
@@ -122,6 +123,8 @@ class _LandlordLogIssueScreenState extends State<LandlordLogIssueScreen> {
         ? null
         : (propertyId: selection.property.id, unitId: selection.unit.id);
     return LogIssueForm(
+      issueRepository: repository,
+      reporterRole: UserRole.landlord,
       initialDraft: widget.initialDraft,
       initialDraftId: widget.initialDraftId,
       initialUploadedPhotoPaths: widget.initialUploadedPhotoPaths,

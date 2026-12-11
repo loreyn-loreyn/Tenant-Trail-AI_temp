@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../backend/models/enums.dart';
 import '../../../backend/models/issue.dart';
+import '../../../backend/models/issue_detail_data.dart';
 import '../../../backend/models/profile_models.dart';
 import '../../../backend/providers.dart';
 import 'landlord_home_provider.dart';
+import 'resolution_estimates.dart';
 import 'widgets/landlord_header_section.dart';
 import 'widgets/pending_requests_section.dart';
 import 'widgets/my_units_section.dart';
@@ -39,6 +41,61 @@ class _LandlordHomeScreenState extends ConsumerState<LandlordHomeScreen> {
     } catch (_) {
       // The provider's error state is displayed by the homepage.
     }
+  }
+
+  Future<void> _showResolutionEstimates(LandlordHomeData data) async {
+    final repository = ref.read(issueDetailRepositoryProvider);
+    final history = Future.wait([
+      for (final issue in data.recentResolved)
+        () async {
+          try {
+            return await repository.getIssueDetail(issue.id);
+          } catch (_) {
+            return null;
+          }
+        }(),
+    ]);
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Repair time estimates'),
+        content: FutureBuilder<List<IssueDetailData?>>(
+          future: history,
+          builder: (context, snapshot) {
+            final details = snapshot.data;
+            if (details == null) {
+              return const Text('Checking recent completed reports…');
+            }
+            final estimates = estimateResolutionTimes(details.whereType<IssueDetailData>());
+            if (estimates.isEmpty) {
+              return const Text('No completed reports with both a report and a resolution timestamp are available yet.');
+            }
+            return SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Median time from reporting to resolution. Each estimate needs at least three recent reports in its category.'),
+                  for (final entry in estimates.entries) ...[
+                    const SizedBox(height: 12),
+                    Text(entry.key, style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text(entry.value.count >= 3
+                        ? '${formatResolutionDuration(entry.value.median)} (${entry.value.count} completed)'
+                        : '${entry.value.count} completed · more history needed'),
+                  ],
+                ],
+              ),
+            );
+          },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _openAddUnit(BuildContext context, WidgetRef ref) async {
@@ -506,6 +563,15 @@ class _LandlordHomeScreenState extends ConsumerState<LandlordHomeScreen> {
           onAddUnitPressed: () => _openAddUnit(context, ref),
           onProfilePressed: widget.onProfilePressed ?? () {},
         ),
+        if (data.units.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: TextButton.icon(
+              onPressed: () => _showResolutionEstimates(data),
+              icon: const Icon(Icons.schedule_outlined),
+              label: const Text('Repair time estimates'),
+            ),
+          ),
         const SizedBox(height: 26),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
