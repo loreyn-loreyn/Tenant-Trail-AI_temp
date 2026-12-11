@@ -36,7 +36,9 @@ Tenant Trail helps tenants report maintenance problems and landlords track repai
 
 ### Training data and model
 
-The dataset contains 140 synthetic training descriptions, with 20 examples in each of seven repair categories. It includes English and Taglish wording. A multinomial Naive Bayes classifier learns how often words occur in each category. On 34 separate validation descriptions, the selected display rule required at least one recognized word and a log-score margin of 0.75 between the two highest-ranked categories. [Labeled data](ai/data/reports.json) · [Training script](ai/experiment.py)
+The dataset contains 140 synthetic training descriptions, with 20 examples in each of seven repair categories. It includes English and Taglish wording. A multinomial Naive Bayes classifier learns how often words occur in each category. It starts with each category's prior score and adds the learned score for every occurrence of a recognized word. Add-one smoothing keeps an unseen word–category combination from receiving zero probability. The exported model contains 470 vocabulary terms. [Labeled data](ai/data/reports.json) · [Training script](ai/experiment.py) · [Exported model](ai/artifacts/model.json)
+
+The project selected its display thresholds using 34 separate validation descriptions. The selection gave one point to each correct suggestion and deducted two for each incorrect one. The resulting policy requires at least one recognized word and a log-score margin of 0.75 between the two highest-ranked categories. The margin measures the difference between those scores.
 
 ### Evaluation
 
@@ -52,7 +54,7 @@ The app displayed a single category for three descriptions labeled for manual re
 
 ## Workflow and Architecture
 
-Python exports the trained model as a JSON asset. After sign-in, the Log Issue form checks the description for recognized repair phrases. A match to one category yields a suggestion. Matches to multiple categories leave the choice to the reporter. If no phrase matches, the Dart classifier applies the model and its display thresholds. Category scoring runs on the device, including offline. [App scorer](tenant_trail/lib/features/log_issue/data/category_suggester.dart)
+Python exports the trained model as a JSON asset. After sign-in, the Log Issue form checks the description for recognized repair phrases. A match to one category yields a suggestion. Matches to multiple categories open a list of possible categories. If no phrase matches, the Dart classifier applies the model and its display thresholds. The form updates the category when the reporter confirms a suggestion or selects a category. Category scoring runs on the device, including offline. [App scorer](tenant_trail/lib/features/log_issue/data/category_suggester.dart)
 
 ## Technology Stack
 
@@ -79,6 +81,8 @@ flutter test
 flutter run
 ```
 
+In the default demo mode, sign in as `tenant@tenanttrail.demo` or `landlord@tenanttrail.demo` with the demo password `password123`. In **Log Issue**, enter a description and select **Suggest category with AI**. [Demo account definitions](tenant_trail/lib/backend/data/mock/mock_store.dart)
+
 In a PowerShell session at the repository root, run the following commands to retrain the model, update the app asset and compare the Python and Dart results.
 
 ```powershell
@@ -88,6 +92,8 @@ Copy-Item artifacts/model.json ../tenant_trail/assets/ai/repair_category_model.j
 dart integration/check.dart
 python integration/evaluate_app.py ../tenant_trail
 ```
+
+The Dart parity check compares the statistical model's suggestions with the saved Python predictions. The app evaluation reruns the scorer with the bundled model and repair phrase rules. Flutter widget tests exercise the form's apply and cancel actions, the message directing users to select a category when the scorer defers, and the signed-out screen. [Parity check](ai/integration/check.dart) · [App evaluation script](ai/integration/evaluate_app.py) · [Widget tests](tenant_trail/test/ai_category_suggestion_test.dart)
 
 ## Project Scope and Limitations
 
