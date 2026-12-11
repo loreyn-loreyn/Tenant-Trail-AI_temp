@@ -4,14 +4,7 @@
 
 1. [Project Overview](#project-overview)
 2. [Key Features](#key-features)
-3. [Machine Learning Implementation for Repair Category Suggestions](#machine-learning-implementation-for-repair-category-suggestions)
-   - [1. Problem framing and model choice](#1-problem-framing-and-model-choice)
-   - [2. Data and labels](#2-data-and-labels)
-   - [3. Features](#3-features)
-   - [4. Training and tuning](#4-training-and-tuning)
-   - [5. Evaluation results](#5-evaluation-results)
-   - [6. Deployment to Dart and app integration](#6-deployment-to-dart-and-app-integration)
-   - [7. Testing](#7-testing)
+3. [Repair Category Classification](#repair-category-classification)
 4. [Workflow and Architecture](#workflow-and-architecture)
 5. [Technology Stack](#technology-stack)
 6. [Repository Structure](#repository-structure)
@@ -35,50 +28,21 @@ Tenant Trail helps tenants report maintenance problems and landlords track repai
 | Log Issue | Enter a description and review a suggested category. For example, "broken doorknob" suggests Structural Damage and "water keeps pooling the sink" suggests Plumbing. The reporter chooses the final category. |
 | Log Issue | Review urgency cues, check a photo for brightness and detail, and compare open reports from the same unit before filing another report. Similarity uses TF-IDF and cosine scoring. |
 | Issue Details | Read a summary drawn from the recorded status, schedule and timeline. |
-| Landlord Home | See median time to resolution when a category has at least three usable completed cases. |
+| Landlord Home | See the median time from report to resolution for categories with at least three completed cases with valid timestamps. |
 
-## Machine Learning Implementation for Repair Category Suggestions
+## Repair Category Classification
 
-### 1. Problem framing and model choice
+### Training data and model
 
-A tenant describes a symptom in everyday language. The classifier ranks seven repair categories so the tenant can review a suggestion before submitting the report. Multinomial Naive Bayes fits this task because a small table of learned word scores can run directly on a phone.
+The dataset contains 140 synthetic training descriptions, with 20 examples in each of seven repair categories. It includes English and Taglish wording. A multinomial Naive Bayes classifier learns how often words occur in each category. On 34 separate validation descriptions, the selected display rule required at least one recognized word and a log-score margin of 0.75 between the two highest-ranked categories. [Labeled data](ai/data/reports.json) · [Training script](ai/experiment.py)
 
-### 2. Data and labels
+### Evaluation
 
-The [dataset](ai/data/reports.json) contains 140 synthetic training reports, 20 per category, including English and Taglish descriptions. A separate 34 reports set the display thresholds. The same 57 test reports were used for both versions, including eight labeled for manual review. The categories are Appliances, Cleaning and Sanitation, Electrical, Pest Control, Plumbing, Structural Damage and Water Leakage.
-
-### 3. Features
-
-The model lowercases the description, extracts alphabetic tokens and removes common English and Filipino words. It counts occurrences of words in its training vocabulary. Word frequency affects each category score, while the number of distinct known words helps decide whether to display the result.
-
-### 4. Training and tuning
-
-Training estimates category priors from report counts and word likelihoods with add-one smoothing. On the validation split, each correct suggestion earns one point and each incorrect suggestion costs two. The selected policy requires at least one known term and a log-score margin of 0.75 over the runner-up. [Training and evaluation script](ai/experiment.py)
-
-### 5. Evaluation results
-
-| Test measure | Previous version | Current version |
-| --- | ---: | ---: |
-| Model ranked the expected category first | 45/49 | 44/49 |
-| App displayed a single suggestion | 37/57 | 47/57 |
-| Correct among displayed app suggestions | 36/37 (97.3%) | 44/47 (93.6%) |
-| Correct app suggestions across all reports | 36/57 | 44/57 |
-
-The update produced eight additional correct suggestions and two additional incorrect suggestions. All three current disagreements were on manual-review cases. Performance on real tenant reports remains unmeasured. [Model evaluation](ai/artifacts/results.json) · [App evaluation and disagreements](ai/artifacts/app-regression.json)
-
-### 6. Deployment to Dart and app integration
-
-Python exports the vocabulary, log scores and thresholds as JSON. In Log Issue, the Dart scorer checks repair phrases first. A unique category clue yields a suggestion, competing clues defer single-category selection, and text without a clue goes to the statistical model. The reporter can apply the result or choose manually. [Deployed scorer](tenant_trail/lib/features/log_issue/data/category_suggester.dart)
-
-### 7. Testing
-
-The parity check compares the standalone Dart model with Python on all 57 test descriptions. A separate replay exercises the app scorer with its phrase rules and bundled asset. Flutter widget tests cover the signed-out screen, both repair examples above, unclear input, and accepting or cancelling a suggestion. [Model parity check](ai/integration/check.dart) · [App replay](ai/integration/evaluate_app.py) · [Widget tests](tenant_trail/test/ai_category_suggestion_test.dart)
+The fixed test set contains 49 descriptions with a category label and eight marked for manual review. The model alone ranked the expected category first for **44 of 49** labeled descriptions. The app combines the model with repair phrase rules. Across all 57 descriptions, it displayed **47** single-category suggestions, of which **44 matched** the expected label (93.6%). All three disagreements were cases marked for manual review. [Model results](ai/artifacts/results.json) · [App results and disagreements](ai/artifacts/app-regression.json)
 
 ## Workflow and Architecture
 
-The training pipeline runs outside the app. Its exported JSON travels with the Flutter assets. At runtime, the signed-in report form passes the description to the local scorer and returns the result to the same form for confirmation.
-
-Category inference uses a bundled model and works with or without an internet connection after sign-in. Cloud authentication and synchronization depend on the backend. The default demo uses in-memory data.
+Python exports the trained model as a JSON asset. After sign-in, the Log Issue form checks the description for recognized repair phrases. A match to one category yields a suggestion. Matches to multiple categories leave the choice to the reporter. If no phrase matches, the Dart classifier applies the model and its display thresholds. Category scoring runs on the device, including offline. [App scorer](tenant_trail/lib/features/log_issue/data/category_suggester.dart)
 
 ## Technology Stack
 
@@ -105,7 +69,7 @@ flutter test
 flutter run
 ```
 
-From the repository root, the following commands train the model, test Dart scoring against Python and evaluate the deployed app scorer. After changing training data, copy the new model into the app before the last check.
+In a PowerShell session at the repository root, run the following commands to retrain the model, update the app asset and compare the Python and Dart results.
 
 ```powershell
 cd ai
@@ -117,7 +81,7 @@ python integration/evaluate_app.py ../tenant_trail
 
 ## Project Scope and Limitations
 
-The labeled examples are synthetic and span seven categories. An unfamiliar phrase or a description involving multiple repairs may produce an incorrect suggestion. The reporter retains the final decision. The release uses demo accounts, and its evaluation does not establish accuracy on live tenant submissions.
+The evaluation measures agreement with synthetic labels. Accuracy on actual tenant reports has not been measured. The Android release uses in-memory demo accounts. Live authentication and synchronization require a configured backend.
 
 ## Future Enhancements
 
