@@ -485,6 +485,17 @@ Tenant-Trail-AI/
 
 ## 15. Team and acknowledgements
 
+### Group members
+
+| Name | GitHub |
+|---|---|
+| Sophia Loureine M. Bulanadi | [@loreyn-loreyn](https://github.com/loreyn-loreyn) |
+| Kriztel C. Garcia | [@AintKiel](https://github.com/AintKiel) |
+| Richard Crue Torres | [@RichardCrue](https://github.com/RichardCrue) |
+| Michaella P. Balagtas | [@CIMALLEAH](https://github.com/CIMALLEAH) |
+
+### Acknowledgements
+
 The **Tenant Trail team** developed the original tenant and landlord workflows ([chapsuy/Tenant-Trail](https://github.com/chapsuy/Tenant-Trail/tree/9cec75d512c8157de3f85738c91881614bb8871b)). See also the [repository contributors](https://github.com/loreyn-loreyn/Tenant-Trail-AI/graphs/contributors).
 
 ---
