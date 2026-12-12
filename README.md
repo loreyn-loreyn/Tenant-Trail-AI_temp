@@ -25,7 +25,7 @@ The core is a **multinomial Naive Bayes** text classifier written from scratch i
 | | |
 |---|---|
 | **Course** | Artificial Intelligence |
-| **Partner project** | [Tenant Trail](https://github.com/chapsuy/Tenant-Trail/tree/main) (Flutter + Supabase) |
+| **Partner project** | [Tenant Trail](https://github.com/chapsuy/Tenant-Trail/tree/9cec75d512c8157de3f85738c91881614bb8871b) (Flutter and Supabase; base: `main` at `9cec75d5`) |
 | **Android release** | [v1.2.0](https://github.com/loreyn-loreyn/Tenant-Trail-AI/releases/tag/v1.2.0) (demo mode, in-memory data) |
 | **Video presentation** | [Presentation](presentation.mp4) |
 
@@ -60,7 +60,7 @@ The core is a **multinomial Naive Bayes** text classifier written from scratch i
 | **Data** | 231 synthetic English/Taglish descriptions: 140 train · 34 validation · 57 test |
 | **Model size** | 470-word vocabulary, one JSON asset bundled with the app |
 | **Runs** | On the device after sign-in; category scoring uses the bundled model locally |
-| **Test result (app)** | Suggested a single category for **47 of 57** test descriptions; **44 of 47** matched the label. All 3 mismatches were descriptions labelled *manual review*. All 44 suggestions on the 49 categorized test descriptions matched their labels. |
+| **App regression** | The app displayed 47 suggestions across 57 cases. Of these, 45 matched and two were manual-review cases. The phrase rules were developed with visibility into this set. |
 | **Similar-report retrieval** | TF-IDF + cosine similarity over open reports for the same unit, returning up to 3 possible duplicates |
 | **Also added** | Urgency review, photo quality check, repair summary, median repair time per category |
 
@@ -68,12 +68,14 @@ The core is a **multinomial Naive Bayes** text classifier written from scratch i
 
 ## 2. Background: the Tenant Trail app
 
-Tenant Trail is a Flutter application for documenting maintenance issues in rental properties. Its role-based workflow gives tenants and landlords one shared repair record, backed by an in-memory demo store or Supabase. Setup is in [`tenant_trail/README.md`](tenant_trail/README.md).
+Tenant Trail is a Flutter application for documenting maintenance issues in rental properties. Its role-based workflow gives tenants and landlords one shared repair record, backed by an in-memory demo store or Supabase. The AI integration uses the partner’s pinned `main` version. See [How to run](#11-how-to-run) for setup.
 
-1. A **landlord** sets up a rental unit and invites a tenant with a six-digit code.
+1. A **landlord** registers a rental unit through Add New Unit and invites a tenant with a six-digit code.
 2. A **tenant or landlord** logs a maintenance report for a unit, chooses a category and an urgency, and can attach photos.
 3. The landlord proposes a repair visit and updates the status. The tenant follows the timeline and responds to scheduling proposals.
-4. **Issue Details** keeps the status trail, schedule, notes and photo evidence together.
+4. **Issue Details** keeps the status trail, schedule, notes and photo evidence together. A resolved record can be exported as a PDF.
+
+The base app includes email and Google sign-in, password recovery through the `tenanttrail://reset-password` deep link in cloud mode, Terms of Service and Privacy Policy screens, and profile photo selection for both roles.
 
 **Primary users:** tenants who report problems and follow progress, and landlords who review requests and coordinate repairs.
 
@@ -102,6 +104,8 @@ Tenant Trail is a Flutter application for documenting maintenance issues in rent
 
 ## 4. AI features at a glance
 
+Category suggestion uses the project’s only trained model. The other features use retrieval, phrase rules, image statistics, selection from recorded events and notes, or a historical median.
+
 | Feature | Where in the app | Method | What the user sees |
 |---|---|---|---|
 | **Category suggestion** | Log Issue → **Suggest category with AI** | Phrase rules, then multinomial Naive Bayes with a log-score margin | One category to apply or cancel; a short list when rules match multiple categories; or *"No AI suggestion. Choose a category manually."* |
@@ -109,7 +113,7 @@ Tenant Trail is a Flutter application for documenting maintenance issues in rent
 | **Photo quality** | Log Issue, after attaching a photo | Brightness and neighbouring-pixel differences on a ≤128 px preview | A prompt that the photo looks very dark or has little visible detail |
 | **Similar reports** | Log Issue → **Check similar reports** | TF-IDF weighting + cosine similarity on open reports for the same unit | Up to 3 possible matches to open and inspect |
 | **Repair summary** | Issue Details → **Summary** | Recorded status, schedule and history, plus one quoted recent note chosen by action words | A short dialog of what is recorded, without generated text |
-| **Repair time estimate** | Landlord Home → **Repair time estimates** | Median minutes from *Reported* to *Resolved* per category | E.g. *"2 d 4 hr (5 completed)"*, or *"more history needed"* below 3 cases |
+| **Repair time estimate** | Landlord Home → **Repair time estimates** | Median elapsed time for each category with at least three usable cases among the 12 most recently updated resolved reports | E.g. *"2 d 4 hr (5 completed)"*, or *"more history needed"* below 3 cases |
 
 Examples from the test suite: *"broken doorknob"* → Structural Damage, *"water keeps pooling the sink"* → Plumbing, *"water pooling under the sink"* → Water Leakage, *"Barado yung lababo"* → Plumbing, *"May daga sa ilalim ng kitchen sink"* → Pest Control, *"Need help ASAP."* → no suggestion.
 
@@ -132,7 +136,7 @@ Examples from the test suite: *"broken doorknob"* → Structural Damage, *"water
 |---|---:|---:|---:|---|
 | Train | 20 | 0 | **140** | Fitting word counts and priors |
 | Validation | 4 | 6 | **34** | Choosing the suggestion thresholds |
-| Test | 7 | 8 | **57** | One final evaluation |
+| Test | 7 each, except 8 Structural Damage | 7 | **57** | Held-out model evaluation and app regression |
 
 **Categories:** Appliances, Cleaning and Sanitation, Electrical, Pest Control, Plumbing, Structural Damage, Water Leakage (the app's own dropdown).
 **Manual review** marks descriptions where no single category should be suggested: requests that are not repairs ("I need a copy of my lease"), vague ones ("Need help ASAP."), and ones naming two problems ("The breaker trips and rainwater is dripping from the roof").
@@ -193,7 +197,7 @@ flowchart TD
 
 **Candidates.** Up to 4 pages × 25 entries of the user's own timeline (the same records they are already allowed to see), keeping issues for the selected unit that are not drafts and not Resolved or Declined.
 
-**Term normalization.** Stop words (including room words like `kitchen`, `bathroom`) are dropped, and variants are merged: `leaking/drips/puddle/tumutulo → leak`, `faucet → tap`, `outlet → socket`, `blocked/barado → clog`, `lababo → sink`.
+**Term normalization.** The search retains room terms and maps aliases such as `kusina` to kitchen, `cr` and `banyo` to bathroom, `sala` to living room and `kwarto` to bedroom. Other variants are merged: `leaking/drips/puddle/tumutulo → leak`, `faucet → tap`, `outlet → socket`, `blocked/barado → clog`, `lababo → sink`.
 
 **Weighting and similarity** over the *N* candidate reports:
 
@@ -210,6 +214,7 @@ Terms that appear in fewer candidate reports get more weight; cosine similarity 
 |---|---|
 | The new description needs ≥ 2 distinct terms, and a candidate must share ≥ 2 terms | One shared word ("sink") is not evidence of the same problem |
 | Skip a candidate if one side says *clog* and the other *leak* (and not both) | A blocked sink and a leaking sink are different repairs |
+| Skip a candidate when both descriptions name rooms and have no room in common | A sink leak in the kitchen and one in the bathroom can be distinct. A description with no named room remains eligible. |
 | Keep scores ≥ 0.28, sort by score (newer first on ties), return the top 3 | Few, inspectable suggestions |
 
 ---
@@ -226,7 +231,7 @@ The reporter confirms any urgency change and decides whether to keep a flagged p
 | **Mid** | no water / no power, *walang tubig / kuryente*, won't flush / close / lock / drain, blocked drain |
 | **Low** | cosmetic, paint scuff, small scratch, chipped paint |
 
-Negated hazards are removed first, so *"No sparks. The light flickers."* gives no suggestion. If the user already chose High, a lower suggestion is not offered.
+The rules recognize a gas smell, electric shock, fire and a ceiling that fell or caved in. They distinguish flooding from a floodlight, fire from fire safety equipment, and loss of water from a phrase such as “no water leak.” Negated hazards such as “no gas smell,” “no fire” and “no shock” are removed first, so *"No sparks. The light flickers."* gives no suggestion. If the user already chose High, a lower suggestion is not offered.
 
 **Photo quality** ([`evidence_quality.dart`](tenant_trail/lib/features/log_issue/data/evidence_quality.dart)). The photo is decoded to a preview whose longest side is at most 128 px and converted to a brightness value using the BT.709 coefficients `Y = 0.2126R + 0.7152G + 0.0722B`. [ITU-R BT.709-6](https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.709-6-201506-I!!PDF-E.pdf#page=6)
 
@@ -294,37 +299,39 @@ The issue repository supplies records for similarity search, summaries, and esti
 
 - Category, urgency and photo checks run entirely on the device. Nothing extra is sent to a server for them.
 - Similar-report search and repair-time estimates read only records the signed-in user can already see through the normal repository (Row-Level Security applies in cloud mode).
-- The AI buttons only appear on the signed-in report form; the sign-in screen has none (checked by a widget test).
+- Report-assistance buttons appear on the signed-in report form. The summary is in Issue Details, and repair-time estimates are on Landlord Home. A widget test checks that the sign-in screen exposes no repair AI actions.
 - If the model asset fails to load, the form says AI suggestions are unavailable and manual selection keeps working.
 
 ---
 
 ## 9. Results
 
-The Python experiment reproduces the statistical-model metrics. The separate Dart app evaluation scores the same descriptions with the bundled model and repair phrase rules. [Model results](ai/artifacts/results.json) · [App results](ai/artifacts/app-regression.json)
+The model was trained on the training split and its display policy was chosen on validation. The model-only column below is the held-out result on team-authored descriptions. The app column measures regression on the same descriptions: some test wording was visible during phrase-rule development, and some examples also appear in the Flutter tests. The app figure is therefore optimistic as an estimate for new reports. [Model results](ai/artifacts/results.json) · [App regression](ai/artifacts/app-regression.json)
 
-### 9.1 Statistical model vs. app (same 57 test descriptions)
+### 9.1 Statistical model and app on the same 57 descriptions
 
-| Measure | Naive Bayes alone | App: phrase rules + Naive Bayes |
+| Measure | Model only (held out) | App with phrase rules (known regression set) |
 |---|---:|---:|
-| Coverage (single category suggested) | 41/57 (71.9%) | **47/57 (82.5%)** |
-| Agreement when shown | 38/41 (92.7%) | **44/47 (93.6%)** |
-| Wrong category on the 49 categorized descriptions | 1 | **0** |
-| Suggestions on the 8 manual-review descriptions | 2 | 3 |
-| Categorized descriptions left to the user | 10/49 | 5/49 |
+| Coverage across all descriptions | 41/57 (71.9%) | 47/57 (82.5%) |
+| Matched labels among displayed suggestions | 38/41 (92.7%) | 45/47 (95.7%) |
+| Wrong category on 50 categorized descriptions | 1 | 0 |
+| Single suggestions on 7 manual-review descriptions | 2 | 2 |
+| Categorized descriptions left to the reporter | 11/50 | 5/50 |
 
-Before any threshold, the model ranked the right category first on **44 of 49** categorized descriptions (**89.8%**, macro-F1 **0.893**), against a majority-class baseline of **14.3%**.
+Before applying its display threshold, the model ranked the correct category first on **44 of 50 (88.0%)** categorized cases. Macro-F1 was **0.875**, and the most frequent test class represented **16.0%** of categorized cases.
+
+**Additional synthetic evaluation.** The 24 synthetic English and Taglish cases were prepared with prior knowledge of the phrase rules and test examples. The labels were fixed before scoring. This is a non-blind behavioral check. The model alone matched 14 of 14 suggestions across 24 cases. The app matched 15 of 17 suggestions and gave a category to one of three manual-review cases. Independent evaluation on human-authored reports remains outstanding. [Examples](ai/data/holdout.json) · [Results](ai/artifacts/holdout-results.json)
 
 ### 9.2 Per-category results (model's top-ranked category, before threshold)
 
 | Category | Precision | Recall | F1 | Test support |
 |---|---:|---:|---:|---:|
-| Appliances | 1.000 | 1.000 | 1.000 | 7 |
+| Appliances | 0.875 | 1.000 | 0.933 | 7 |
 | Cleaning and Sanitation | 0.875 | 1.000 | 0.933 | 7 |
 | Electrical | 0.875 | 1.000 | 0.933 | 7 |
 | Pest Control | 1.000 | 0.857 | 0.923 | 7 |
 | Plumbing | 0.875 | 1.000 | 0.933 | 7 |
-| Structural Damage | 1.000 | **0.571** | **0.727** | 7 |
+| Structural Damage | 1.000 | 0.500 | 0.667 | 8 |
 | Water Leakage | 0.750 | 0.857 | 0.800 | 7 |
 
 Structural Damage is the weakest class for the model alone. Several of its test descriptions rely on words absent from the 470-word training vocabulary (`guardrail`, `bowing`, `flexes`, `bitak`, `sahig`), so the remaining words point elsewhere: *"The guardrail on the landing moves when leaned on."* ranked Cleaning and Sanitation with one known word, and *"The bathroom ceiling has started bowing"* ranked Electrical. Both stayed below the margin, so no suggestion was shown. In the app, the phrase rules catch two of these (`floor flexes` and `bitak` → Structural Damage); adding training examples or rules for the others is listed under future work.
@@ -333,13 +340,14 @@ Structural Damage is the weakest class for the model alone. Several of its test 
 
 **Model alone, wrong category (1):** *"The bedroom floor flexes under my weight."* → Water Leakage (expected Structural Damage, margin 1.13). The phrase rule `floor (flex…)` catches it in the app.
 
-**App, suggested on a manual-review description (3):**
+**App suggestions on manual-review descriptions (2)**
 
 | Description | App suggested | Why it is a judgement call |
 |---|---|---|
 | "Something smells in the bathroom." | Cleaning and Sanitation | Names a place and a symptom, not the source |
 | "The door buzzer stopped working after someone moved out." | Electrical | Plausibly electrical, but labelled for review |
-| "Basag ang doorknob." | Structural Damage | The doorknob rule fires; the label treated it as unclear |
+
+“Basag ang doorknob.” has the corrected reference label Structural Damage. The app matched it through the doorknob rule. The model alone recognized zero vocabulary terms and deferred.
 
 Every app mismatch is a case where it spoke when the label said "let the user choose". None assigned a wrong category to a clearly categorized report.
 
@@ -357,13 +365,13 @@ Every app mismatch is a case where it spoke when the label said "let the user ch
 | **Summary and estimates** | `repair_assistance_test.dart` | The summary quotes a recent action note unchanged; estimates use status events and skip missing timestamps |
 | **Form behaviour** | `ai_category_suggestion_test.dart` | A suggestion needs confirmation (apply / cancel); uncertain reports show the manual message; a possible duplicate opens the existing report and its summary; the sign-in screen exposes no AI actions |
 
-The full app suite runs with `flutter test` from `tenant_trail/`.
+Run the full app suite with `flutter test` from `tenant_trail/`. 
 
 ---
 
 ## 11. How to run
 
-**Requirements.** Use Flutter with Dart 3.14, as specified in the app's package configuration. The app was tested with Flutter 3.50.3. Training and evaluation use Python 3 with the standard library. [Flutter SDK archive](https://docs.flutter.dev/install/archive) · [App package configuration](tenant_trail/pubspec.yaml)
+**Requirements.** The locked dependencies require Flutter ≥3.47.0 and Dart ≥3.14.0 and <4.0.0. [SDK constraints](tenant_trail/pubspec.lock). The app was tested with Flutter 3.50.3. Training and evaluation use Python 3 with the standard library. [Flutter SDK archive](https://docs.flutter.dev/install/archive) · [App package configuration](tenant_trail/pubspec.yaml)
 
 ### 11.1 Try the app (demo mode, no setup)
 
@@ -373,7 +381,7 @@ flutter pub get
 flutter run
 ```
 
-Sign in as `tenant@tenanttrail.demo` or `landlord@tenanttrail.demo` (password `password123`). Open **Log Issue**, type a description such as *"Barado yung lababo"* and tap **Suggest category with AI**, **Review urgency** or **Check similar reports**. Cloud mode uses a configured Supabase project and the `BACKEND_MODE=cloud`, `SUPABASE_URL`, and `SUPABASE_ANON_KEY` Dart defines. [Backend configuration](tenant_trail/lib/backend/config/app_config.dart) Or install the [Android release](https://github.com/loreyn-loreyn/Tenant-Trail-AI/releases/tag/v1.2.0).
+Sign in as `tenant@tenanttrail.demo` or `landlord@tenanttrail.demo` (password `password123`). Open **Log Issue**, type a description such as *"Barado yung lababo"* and tap **Suggest category with AI**, **Review urgency** or **Check similar reports**. Cloud mode uses a configured Supabase project and the `BACKEND_MODE=cloud`, `SUPABASE_URL`, and `SUPABASE_ANON_KEY` Dart defines. [Backend configuration](tenant_trail/lib/backend/config/app_config.dart) The [earlier Android demo release](https://github.com/loreyn-loreyn/Tenant-Trail-AI/releases/tag/v1.2.0) predates this integration update.
 
 ### 11.2 Retrain, update the app and verify
 
@@ -399,6 +407,12 @@ python3 integration/evaluate_app.py ../tenant_trail
 
 `experiment.py evaluate` rewrites `artifacts/model.json` and `artifacts/results.json` and prints the summary metrics. `evaluate_app.py` needs `dart` on the PATH (or `--dart <path>`).
 
+**Additional synthetic evaluation.** From `ai/`, use the supplied `data/holdout.json` as an array of `[label, description]` pairs covering all seven categories and Manual review. The evaluator uses the frozen model and app rules and writes both sets of metrics to `artifacts/holdout-results.json`.
+
+```bash
+python integration/evaluate_app.py ../tenant_trail --holdout data/holdout.json
+```
+
 **Score a single description:**
 
 ```bash
@@ -412,15 +426,15 @@ This uses the statistical model only. The app applies the phrase rules first (se
 **Add training data.** Add labeled examples to the `train` split, rerun the export and verification commands, and rebuild the app. Keep the fixed test set separate when comparing versions.
 
 > [!TIP]
-> `app-regression.json` records a SHA-256 of the bundled asset. That hash depends on line endings: a Windows checkout with CRLF endings gives a different hash from a Linux one for the same JSON. `evaluate_app.py` compares the parsed JSON, not the bytes, so the check passes either way.
+> The evaluator computes SHA-256 from the bundled asset bytes after normalizing CRLF to LF. It checks the parsed asset against the exported model before scoring.
 
 ---
 
 ## 12. Limitations
 
 - **Synthetic evaluation.** The 57 test descriptions were written by the team. Performance on real tenant reports, and whether tenants and landlords find the suggestions useful, are unmeasured.
-- **Small, fixed vocabulary.** The model knows 470 words. Regional wording, misspellings, negation ("not leaking anymore") and descriptions that combine several problems can change or suppress the result. Phrase rules can match words whose meaning depends on context.
-- **Manual-review cases.** The app made a single suggestion on 3 of 8 descriptions labelled for review. The user still confirms, but a confident-looking suggestion can anchor a choice.
+- **Small, fixed vocabulary.** The 140 synthetic training descriptions include seven in Tagalog or Taglish and no deliberately misspelled examples. The model knows 470 words. For example, “toliet is cloged” yields no category suggestion. Regional wording, misspellings, negation ("not leaking anymore") and descriptions that combine several problems can change or suppress the result. Phrase rules can match words whose meaning depends on context.
+- **Manual-review cases.** The app made a single suggestion on 2 of 7 descriptions labelled for review. The user still confirms, but a confident-looking suggestion can anchor a choice.
 - **Rule-based aids are only as good as their lists.** Urgency cues and photo thresholds are hand-set; a well-lit photo of the wrong thing passes the photo check.
 - **Bounded search.** Similar-report search looks at up to 100 recent timeline entries; older open reports for the same unit are not considered.
 - **Estimates describe the past.** Repair-time medians summarize up to 12 resolved issues ordered by last update time. They describe historical elapsed times for each category.
@@ -448,15 +462,17 @@ Tenant-Trail-AI/
 ├── ai/                                 ← training and evaluation (Python, standard library only)
 │   ├── experiment.py                   ← train · tune · evaluate · export · predict
 │   ├── data/reports.json               ← 231 labelled descriptions, fixed splits
+│   ├── data/holdout.json               ← synthetic, non-blind evaluation examples
 │   ├── artifacts/
 │   │   ├── model.json                  ← exported model
 │   │   ├── results.json                ← test metrics + per-description predictions
+│   │   ├── holdout-results.json        ← results on the additional synthetic examples
 │   │   └── app-regression.json         ← app scorer (rules + model) on the test set
 │   └── integration/
 │       ├── check.dart                  ← Python ↔ Dart parity
 │       ├── category_suggester.dart     ← statistical scorer used by the parity check
 │       └── evaluate_app.py             ← runs the app's scorer and asset
-└── tenant_trail/                       ← Flutter app (see tenant_trail/README.md)
+└── tenant_trail/                       ← pinned partner Flutter app with additive integrations
     ├── assets/ai/repair_category_model.json
     ├── lib/features/log_issue/data/    ← category, urgency, photo, similarity logic
     ├── lib/features/issue_details/     ← Summary dialog
@@ -469,7 +485,7 @@ Tenant-Trail-AI/
 
 ## 15. Team and acknowledgements
 
-The **Tenant Trail team** developed the original tenant and landlord workflows ([chapsuy/Tenant-Trail](https://github.com/chapsuy/Tenant-Trail/tree/main)). See also the [repository contributors](https://github.com/loreyn-loreyn/Tenant-Trail-AI/graphs/contributors).
+The **Tenant Trail team** developed the original tenant and landlord workflows ([chapsuy/Tenant-Trail](https://github.com/chapsuy/Tenant-Trail/tree/9cec75d512c8157de3f85738c91881614bb8871b)). See also the [repository contributors](https://github.com/loreyn-loreyn/Tenant-Trail-AI/graphs/contributors).
 
 ---
 
@@ -480,4 +496,4 @@ The **Tenant Trail team** developed the original tenant and landlord workflows (
 3. Russell, S., & Norvig, P. (2020). *Artificial Intelligence: A Modern Approach* (4th ed.). Pearson. [Chapter 12, section 12.6, Naive Bayes Models](https://aima.cs.berkeley.edu/contents.html)
 4. ITU-R. (2015). *Recommendation BT.709-6*, section 3.2. [Derivation of the luma signal coefficients](https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.709-6-201506-I!!PDF-E.pdf#page=6)
 5. Flutter documentation, https://docs.flutter.dev · Riverpod documentation, https://riverpod.dev
-6. Tenant Trail partner application. https://github.com/chapsuy/Tenant-Trail/tree/main
+6. Tenant Trail partner application. https://github.com/chapsuy/Tenant-Trail/tree/9cec75d512c8157de3f85738c91881614bb8871b

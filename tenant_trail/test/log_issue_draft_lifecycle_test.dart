@@ -38,50 +38,54 @@ Future<void> _fillValidLandlordForm(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('saving a draft creates and retains draft ID without publishing', (
-    tester,
-  ) async {
-    final calls = <({String? issueId, String description})>[];
-    var published = false;
-    var uploaded = false;
-    String? latestDraftId;
+  testWidgets(
+    'saving a draft creates and retains draft ID without publishing',
+    (tester) async {
+      final calls = <({String? issueId, String description})>[];
+      var published = false;
+      var uploaded = false;
+      String? latestDraftId;
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: LandlordLogIssueScreen(
-          loadProperties: () async => _properties,
-          createOrUpdateDraft: (draft, {issueId}) async {
-            calls.add((issueId: issueId, description: draft.description));
-            return issueId ?? 'draft-101';
-          },
-          uploadDraftPhoto: (_, _) async => uploaded = true,
-          publishDraft: (_) async => published = true,
-          deleteDraft: (_) async {},
-          onDraftIdChanged: (id) => latestDraftId = id,
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LandlordLogIssueScreen(
+            loadProperties: () async => _properties,
+            createOrUpdateDraft: (draft, {issueId}) async {
+              calls.add((issueId: issueId, description: draft.description));
+              return issueId ?? 'draft-101';
+            },
+            uploadDraftPhoto: (_, _) async => uploaded = true,
+            publishDraft: (_) async => published = true,
+            deleteDraft: (_) async {},
+            onDraftIdChanged: (id) => latestDraftId = id,
+          ),
         ),
-      ),
-    );
+      );
 
-    await tester.enterText(find.byType(TextFormField), 'Leaky tap');
-    await _tapText(tester, 'Save draft');
+      await tester.enterText(find.byType(TextFormField), 'Leaky tap');
+      await _tapText(tester, 'Save draft');
 
-    expect(calls, [(issueId: null, description: 'Leaky tap')]);
-    expect(latestDraftId, 'draft-101');
-    expect(find.text('Draft saved.'), findsOneWidget);
-    expect(find.text('Draft saved'), findsOneWidget);
-    expect(find.text('Delete draft'), findsOneWidget);
-    expect(uploaded, isFalse);
-    expect(published, isFalse);
+      expect(calls, [(issueId: null, description: 'Leaky tap')]);
+      expect(latestDraftId, 'draft-101');
+      expect(find.text('Draft saved.'), findsOneWidget);
+      expect(find.text('Draft saved'), findsOneWidget);
+      expect(find.text('Delete draft'), findsOneWidget);
+      expect(uploaded, isFalse);
+      expect(published, isFalse);
 
-    await tester.enterText(find.byType(TextFormField), 'Leaky tap in kitchen');
-    await _tapText(tester, 'Save draft');
+      await tester.enterText(
+        find.byType(TextFormField),
+        'Leaky tap in kitchen',
+      );
+      await _tapText(tester, 'Save draft');
 
-    expect(calls, [
-      (issueId: null, description: 'Leaky tap'),
-      (issueId: 'draft-101', description: 'Leaky tap in kitchen'),
-    ]);
-    expect(published, isFalse);
-  });
+      expect(calls, [
+        (issueId: null, description: 'Leaky tap'),
+        (issueId: 'draft-101', description: 'Leaky tap in kitchen'),
+      ]);
+      expect(published, isFalse);
+    },
+  );
 
   testWidgets('tenant draft retains rental location on save', (tester) async {
     RepairIssueDraft? savedDraft;
@@ -249,7 +253,10 @@ void main() {
       ]);
       expect(find.text('Draft saved'), findsOneWidget);
       expect(find.text('Retry'), findsOneWidget);
-      expect(find.bySemanticsLabel('Uploaded evidence photo 1'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Uploaded evidence photo 1'),
+        findsOneWidget,
+      );
       expect(
         find.bySemanticsLabel('Upload failed for evidence photo 2'),
         findsOneWidget,
@@ -270,137 +277,140 @@ void main() {
     },
   );
 
-  testWidgets('removing a failed photo allows publishing remaining uploaded photos', (
-    tester,
-  ) async {
-    final events = <String>[];
-    final photos = [XFile('photo_1.jpg'), XFile('photo_2.jpg')];
+  testWidgets(
+    'removing a failed photo allows publishing remaining uploaded photos',
+    (tester) async {
+      final events = <String>[];
+      final photos = [XFile('photo_1.jpg'), XFile('photo_2.jpg')];
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: TenantLogIssueScreen(
-          rentalLocation: (propertyId: 'sun', unitId: '402'),
-          initialDraft: (
-            propertyId: 'sun',
-            unitId: '402',
-            category: 'Plumbing',
-            urgency: IssueUrgencyChoice.mid,
-            description: 'Slow drain in shower stall.',
-            photos: photos,
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TenantLogIssueScreen(
+            rentalLocation: (propertyId: 'sun', unitId: '402'),
+            initialDraft: (
+              propertyId: 'sun',
+              unitId: '402',
+              category: 'Plumbing',
+              urgency: IssueUrgencyChoice.mid,
+              description: 'Slow drain in shower stall.',
+              photos: photos,
+            ),
+            createOrUpdateDraft: (draft, {issueId}) async {
+              events.add('draft:${issueId ?? 'new'}');
+              return issueId ?? 'issue-55';
+            },
+            uploadDraftPhoto: (issueId, photo) async {
+              events.add('upload:$issueId:${photo.path}');
+              if (photo.path == 'photo_2.jpg') {
+                throw StateError('corrupted file');
+              }
+            },
+            publishDraft: (issueId) async {
+              events.add('publish:$issueId');
+            },
           ),
-          createOrUpdateDraft: (draft, {issueId}) async {
-            events.add('draft:${issueId ?? 'new'}');
-            return issueId ?? 'issue-55';
-          },
-          uploadDraftPhoto: (issueId, photo) async {
-            events.add('upload:$issueId:${photo.path}');
-            if (photo.path == 'photo_2.jpg') {
-              throw StateError('corrupted file');
-            }
-          },
-          publishDraft: (issueId) async {
-            events.add('publish:$issueId');
-          },
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    await _tapText(tester, 'Post to Timeline');
-    expect(events, [
-      'draft:new',
-      'upload:issue-55:photo_1.jpg',
-      'upload:issue-55:photo_2.jpg',
-    ]);
+      await _tapText(tester, 'Post to Timeline');
+      expect(events, [
+        'draft:new',
+        'upload:issue-55:photo_1.jpg',
+        'upload:issue-55:photo_2.jpg',
+      ]);
 
-    final removeSecond = find.byTooltip('Remove evidence photo 2');
-    await tester.ensureVisible(removeSecond);
-    await tester.tap(removeSecond);
-    await tester.pumpAndSettle();
+      final removeSecond = find.byTooltip('Remove evidence photo 2');
+      await tester.ensureVisible(removeSecond);
+      await tester.tap(removeSecond);
+      await tester.pumpAndSettle();
 
-    expect(find.text('Optional | 1 of 3 added'), findsOneWidget);
-    expect(find.text('Retry'), findsNothing);
+      expect(find.text('Optional | 1 of 3 added'), findsOneWidget);
+      expect(find.text('Retry'), findsNothing);
 
-    events.clear();
-    await _tapText(tester, 'Post to Timeline');
-    expect(events, ['draft:issue-55', 'publish:issue-55']);
-    expect(find.text('Report posted to Timeline.'), findsOneWidget);
-  });
+      events.clear();
+      await _tapText(tester, 'Post to Timeline');
+      expect(events, ['draft:issue-55', 'publish:issue-55']);
+      expect(find.text('Report posted to Timeline.'), findsOneWidget);
+    },
+  );
 
-  testWidgets('prevents duplicate submissions while draft posting is in flight', (
-    tester,
-  ) async {
-    final pendingUpload = Completer<void>();
-    var draftCalls = 0;
-    var publishCalls = 0;
+  testWidgets(
+    'prevents duplicate submissions while draft posting is in flight',
+    (tester) async {
+      final pendingUpload = Completer<void>();
+      var draftCalls = 0;
+      var publishCalls = 0;
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: LandlordLogIssueScreen(
-          loadProperties: () async => _properties,
-          initialDraft: (
-            propertyId: 'sun',
-            unitId: '402',
-            category: 'Plumbing',
-            urgency: IssueUrgencyChoice.high,
-            description: 'Duplicate tap guard check.',
-            photos: [XFile('photo_1.jpg')],
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LandlordLogIssueScreen(
+            loadProperties: () async => _properties,
+            initialDraft: (
+              propertyId: 'sun',
+              unitId: '402',
+              category: 'Plumbing',
+              urgency: IssueUrgencyChoice.high,
+              description: 'Duplicate tap guard check.',
+              photos: [XFile('photo_1.jpg')],
+            ),
+            createOrUpdateDraft: (draft, {issueId}) async {
+              draftCalls++;
+              return issueId ?? 'issue-busy';
+            },
+            uploadDraftPhoto: (_, _) => pendingUpload.future,
+            publishDraft: (_) async => publishCalls++,
+            deleteDraft: (_) async {},
           ),
-          createOrUpdateDraft: (draft, {issueId}) async {
-            draftCalls++;
-            return issueId ?? 'issue-busy';
-          },
-          uploadDraftPhoto: (_, _) => pendingUpload.future,
-          publishDraft: (_) async => publishCalls++,
-          deleteDraft: (_) async {},
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    final postButton = find.widgetWithText(FilledButton, 'Post to Timeline');
-    await tester.ensureVisible(postButton);
-    await tester.tap(postButton);
-    await tester.pump();
+      final postButton = find.widgetWithText(FilledButton, 'Post to Timeline');
+      await tester.ensureVisible(postButton);
+      await tester.tap(postButton);
+      await tester.pump();
 
-    final loadingButton = find.widgetWithText(FilledButton, 'Posting…');
-    expect(tester.widget<FilledButton>(loadingButton).onPressed, isNull);
-    final saveButton = find.widgetWithText(TextButton, 'Save draft');
-    expect(tester.widget<TextButton>(saveButton).onPressed, isNull);
-    expect(draftCalls, 1);
-    expect(publishCalls, 0);
+      final loadingButton = find.widgetWithText(FilledButton, 'Posting…');
+      expect(tester.widget<FilledButton>(loadingButton).onPressed, isNull);
+      final saveButton = find.widgetWithText(TextButton, 'Save draft');
+      expect(tester.widget<TextButton>(saveButton).onPressed, isNull);
+      expect(draftCalls, 1);
+      expect(publishCalls, 0);
 
-    pendingUpload.complete();
-    await tester.pumpAndSettle();
+      pendingUpload.complete();
+      await tester.pumpAndSettle();
 
-    expect(publishCalls, 1);
-    expect(find.text('Report posted to Timeline.'), findsOneWidget);
-  });
+      expect(publishCalls, 1);
+      expect(find.text('Report posted to Timeline.'), findsOneWidget);
+    },
+  );
 
-  testWidgets('reopened draft with existing location validates and posts cleanly', (
-    tester,
-  ) async {
-    final events = <String>[];
+  testWidgets(
+    'reopened draft with existing location validates and posts cleanly',
+    (tester) async {
+      final events = <String>[];
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: LandlordLogIssueScreen(
-          loadProperties: () async => _properties,
-          createOrUpdateDraft: (draft, {issueId}) async {
-            events.add('draft:${issueId ?? 'new'}');
-            return issueId ?? 'issue-1';
-          },
-          publishDraft: (issueId) async => events.add('publish:$issueId'),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LandlordLogIssueScreen(
+            loadProperties: () async => _properties,
+            createOrUpdateDraft: (draft, {issueId}) async {
+              events.add('draft:${issueId ?? 'new'}');
+              return issueId ?? 'issue-1';
+            },
+            publishDraft: (issueId) async => events.add('publish:$issueId'),
+          ),
         ),
-      ),
-    );
+      );
 
-    await _fillValidLandlordForm(tester);
-    await _tapText(tester, 'Post to Timeline');
+      await _fillValidLandlordForm(tester);
+      await _tapText(tester, 'Post to Timeline');
 
-    expect(events, ['draft:new', 'publish:issue-1']);
-    expect(find.text('Report posted to Timeline.'), findsOneWidget);
-  });
+      expect(events, ['draft:new', 'publish:issue-1']);
+      expect(find.text('Report posted to Timeline.'), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'publish failure preserves draft and uploaded photos without re-uploading on retry',
@@ -444,7 +454,10 @@ void main() {
       ]);
       expect(find.text('Draft saved'), findsOneWidget);
       expect(find.text('Retry'), findsOneWidget);
-      expect(find.bySemanticsLabel('Uploaded evidence photo 1'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Uploaded evidence photo 1'),
+        findsOneWidget,
+      );
 
       failPublish = false;
       events.clear();

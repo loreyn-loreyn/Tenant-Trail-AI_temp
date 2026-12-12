@@ -233,7 +233,8 @@
       "Umaangat ang floor tiles at may bitak sa sahig.",
       "The guardrail on the landing moves when leaned on.",
       "The bedroom floor flexes under my weight.",
-      "The wall panel shifted enough to jam the door."
+      "The wall panel shifted enough to jam the door.",
+      "Basag ang doorknob."
     ],
     "Appliances": [
       "The microwave turns on but it does not warm the meal.",
@@ -278,7 +279,6 @@
       "The breaker trips and rainwater is dripping from the roof.",
       "Something smells in the bathroom.",
       "The door buzzer stopped working after someone moved out.",
-      "Basag ang doorknob.",
       "Can someone check the unit tomorrow?"
     ]
   }

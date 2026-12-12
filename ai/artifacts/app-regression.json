@@ -1,10 +1,12 @@
 {
   "fixture_count": 57,
   "shown": 47,
-  "correct_when_shown": 44,
-  "manual_review_fixtures": 8,
+  "coverage": 0.8245614035087719,
+  "correct_when_shown": 45,
+  "agreement_when_shown": 0.9574468085106383,
+  "manual_review_fixtures": 7,
   "manual_review_deferred": 5,
-  "asset_sha256": "3487d17f063d2730689c2fe28b2ecfa5261495d8a089361ac43c6da787a7cbf2",
+  "manual_review_wrongly_shown": 2,
   "incorrect_suggestions": [
     {
       "description": "Something smells in the bathroom.",
@@ -15,11 +17,7 @@
       "description": "The door buzzer stopped working after someone moved out.",
       "expected": "Manual review",
       "suggested": "Electrical"
-    },
-    {
-      "description": "Basag ang doorknob.",
-      "expected": "Manual review",
-      "suggested": "Structural Damage"
     }
-  ]
+  ],
+  "asset_sha256": "0e2d8030a7fbdf0a633bd5e75ab6bc8dcf9e4b296e44b155c274f3b9f1e7ed30"
 }

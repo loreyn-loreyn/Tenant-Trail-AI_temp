@@ -16,7 +16,11 @@ class MockProfileRepository implements ProfileRepository {
   Future<UserProfile?> getCurrentProfile() async => _store.currentProfile;
 
   @override
-  Future<UserProfile> updateProfile({String? fullName, String? bio}) async {
+  Future<UserProfile> updateProfile({
+    String? fullName,
+    String? bio,
+    String? avatarUrl,
+  }) async {
     final profile = _store.currentProfile;
     if (profile == null) {
       throw const BackendException('Not signed in.', code: 'UNAUTHENTICATED');
@@ -24,6 +28,7 @@ class MockProfileRepository implements ProfileRepository {
     final updated = profile.copyWith(
       fullName: fullName?.trim(),
       bio: bio?.trim(),
+      avatarUrl: avatarUrl?.trim(),
     );
     _store.profiles[profile.id] = updated;
     return updated;

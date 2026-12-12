@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../models/backend_exception.dart';
 import '../../models/enums.dart';
 import '../../models/user_profile.dart';
@@ -8,12 +10,51 @@ class MockAuthRepository implements AuthRepository {
   MockAuthRepository(this._store);
 
   final MockStore _store;
+  final StreamController<bool> _recoveryController =
+      StreamController<bool>.broadcast();
+  bool _isPasswordRecoveryPending = false;
+  String? _recoveryEmail;
+
+  void _setPasswordRecoveryPending(bool pending) {
+    if (_isPasswordRecoveryPending == pending) return;
+    _isPasswordRecoveryPending = pending;
+    if (!_recoveryController.isClosed) {
+      _recoveryController.add(pending);
+    }
+  }
+
+  void triggerPasswordRecovery(String email) {
+    final normalizedEmail = email.trim().toLowerCase();
+    final profile = _store.findProfileByEmail(normalizedEmail);
+    if (profile != null) {
+      _store.setCurrentUserId(profile.id);
+    }
+    _recoveryEmail = normalizedEmail;
+    _setPasswordRecoveryPending(true);
+  }
+
+  @override
+  void dispose() {
+    _recoveryController.close();
+  }
 
   @override
   String? get currentUserId => _store.currentUserId;
 
   @override
   Stream<String?> authStateChanges() => _store.authStateChanges;
+
+  @override
+  bool get isPasswordRecoveryPending => _isPasswordRecoveryPending;
+
+  @override
+  Stream<bool> passwordRecoveryChanges() => _recoveryController.stream;
+
+  @override
+  void clearPasswordRecovery() {
+    _recoveryEmail = null;
+    _setPasswordRecoveryPending(false);
+  }
 
   @override
   Future<UserProfile> signUpWithEmail({
@@ -95,6 +136,7 @@ class MockAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() async {
+    clearPasswordRecovery();
     _store.setCurrentUserId(null);
   }
 
@@ -104,7 +146,28 @@ class MockAuthRepository implements AuthRepository {
     if (normalizedEmail.isEmpty || !normalizedEmail.contains('@')) {
       throw const BackendException('Please enter a valid email address.');
     }
-    // No-op in mock mode (simulates sending a reset email).
+    _recoveryEmail = normalizedEmail;
+  }
+
+  @override
+  Future<void> updatePassword(String newPassword) async {
+    if (newPassword.length < 6) {
+      throw const BackendException(
+        'Password must be at least 6 characters long.',
+      );
+    }
+
+    final targetEmail =
+        _store.currentProfile?.email.trim().toLowerCase() ?? _recoveryEmail;
+    if (targetEmail == null || targetEmail.isEmpty) {
+      throw const BackendException(
+        'Your reset link has expired. Please request a new password reset email.',
+        code: 'UNAUTHENTICATED',
+      );
+    }
+
+    _store.passwordsByEmail[targetEmail] = newPassword;
+    clearPasswordRecovery();
   }
 
   @override

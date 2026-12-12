@@ -4,18 +4,22 @@ import 'package:material_ui/material_ui.dart';
 
 class ResidenceCard extends StatelessWidget {
   final String unitName;
+  final String? propertyName;
   final String address;
   final VoidCallback? onTap;
 
   const ResidenceCard({
     super.key,
     required this.unitName,
+    this.propertyName,
     required this.address,
     this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final nickname = propertyName?.trim() ?? '';
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: BackdropFilter(
@@ -39,7 +43,6 @@ class ResidenceCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Header: text on the left, home icon on the right
                   Row(
                     children: [
                       Expanded(
@@ -50,23 +53,34 @@ class ResidenceCard extends StatelessWidget {
                               'CURRENT RESIDENCE',
                               style: TextStyle(
                                 fontFamily: 'Manrope',
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w700,
                                 fontSize: 11,
+                                letterSpacing: 0.5,
                                 color: Color(0xFF973600),
                               ),
                             ),
-                            SizedBox(height: 8),
+                            const SizedBox(height: 6),
                             Text(
                               unitName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontFamily: 'Manrope',
-                                fontWeight: FontWeight.w400,
-                                fontSize: 20,
-                                color: Colors.black,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 22,
+                                color: Color(0xFF236138),
                               ),
                             ),
+                            if (nickname.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                nickname,
+                                style: const TextStyle(
+                                  fontFamily: 'Manrope',
+                                  fontWeight: FontWeight.w500,
+                                  fontSize: 14,
+                                  color: Color(0xFF615E56),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -86,9 +100,9 @@ class ResidenceCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
 
-                  // Residence image with active tenancy badge
+                  const SizedBox(height: 14),
+
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: SizedBox(
@@ -152,38 +166,44 @@ class ResidenceCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  // Footer: location + Details
+
+                  const SizedBox(height: 14),
+
                   Row(
                     children: [
                       const Icon(
-                        Icons.location_on,
-                        size: 12,
+                        Icons.location_on_outlined,
+                        size: 16,
                         color: Color(0xFF615E56),
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           address,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontFamily: 'Manrope',
                             fontWeight: FontWeight.w400,
-                            fontSize: 13,
+                            fontSize: 12,
+                            height: 1.4,
                             color: Color(0xFF615E56),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 12),
                       const Text(
-                        'Details >',
+                        'Details',
                         style: TextStyle(
                           fontFamily: 'Manrope',
-                          fontWeight: FontWeight.w600,
-                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
                           color: Color(0xFF236138),
                         ),
+                      ),
+                      const SizedBox(width: 2),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 16,
+                        color: Color(0xFF236138),
                       ),
                     ],
                   ),

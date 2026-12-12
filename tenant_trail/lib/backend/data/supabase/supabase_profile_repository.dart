@@ -41,13 +41,21 @@ class SupabaseProfileRepository implements ProfileRepository {
   }
 
   @override
-  Future<UserProfile> updateProfile({String? fullName, String? bio}) async {
+  Future<UserProfile> updateProfile({
+    String? fullName,
+    String? bio,
+    String? avatarUrl,
+  }) async {
     final userId = _requireUserId();
     final updates = <String, dynamic>{};
     if (fullName != null) updates['full_name'] = fullName.trim();
     if (bio != null) {
       final trimmed = bio.trim();
       updates['bio'] = trimmed.isEmpty ? null : trimmed;
+    }
+    if (avatarUrl != null) {
+      final trimmed = avatarUrl.trim();
+      updates['avatar_url'] = trimmed.isEmpty ? null : trimmed;
     }
 
     try {

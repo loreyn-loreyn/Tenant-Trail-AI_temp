@@ -122,6 +122,48 @@ void main() {
     );
   });
 
+  test('urgency distinguishes hazards from equipment names and negations', () {
+    for (final text in [
+      'I smell gas in the kitchen', 'The room smells of gas', 'Gas smell', 'Amoy gas',
+      'I got an electric shock from the switch', 'Electrical shock', 'I got shocked',
+      'Nakuryente', 'Fire in the outlet!', 'The outlet is on fire',
+      'Ceiling caved in', 'The ceiling fell', 'The ceiling collapsed',
+      'The bathroom flooded', 'Water is flooding the hallway', 'The sink floods',
+    ]) {
+      expect(repairUrgencySuggestion(text)?.level, IssueUrgencyChoice.high, reason: text);
+    }
+    for (final text in [
+      'The floodlight by the gate is out', 'There is no water leak, just a stain',
+      'No water stain', 'No water damage', 'Fire alarm', 'Fire exit',
+      'Fire extinguisher', 'No gas smell', 'No fire', 'No shock', 'No electrical shock',
+    ]) {
+      expect(repairUrgencySuggestion(text), isNull, reason: text);
+    }
+  });
+
+  test('similar reports respect named rooms and accept an unspecified room', () {
+    // A common fixture can occur in several rooms of the same unit.
+    final locationCases = {
+      'bathroom': true, 'banyo': true, 'cr': true, '': true,
+      'kitchen': false, 'kusina': false, 'bedroom': false, 'kwarto': false,
+      'living room': false, 'sala': false, 'laundry': false, 'balcony': false,
+      'hallway': false,
+    };
+    for (final entry in locationCases.entries) {
+      final matches = rankSimilarReports(
+        description: 'Water leaking under the bathroom sink',
+        unitId: 'unit-a',
+        reports: [_issue('candidate', 'Water leaking under the ${entry.key} sink')],
+      );
+      expect(matches.isNotEmpty, entry.value, reason: entry.key);
+    }
+    expect(rankSimilarReports(
+      description: 'Water leaking under the sink',
+      unitId: 'unit-a',
+      reports: [_issue('kitchen', 'Water leaking under the kitchen sink')],
+    ), hasLength(1));
+  });
+
   test('similar reports exclude other units, drafts, and closed tickets', () {
     final related = _issue(
       'related',

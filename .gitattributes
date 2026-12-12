@@ -1,0 +1,4 @@
+ai/**/*.json text eol=lf
+ai/**/*.py text eol=lf
+ai/**/*.dart text eol=lf
+tenant_trail/assets/ai/*.json text eol=lf

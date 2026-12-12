@@ -5,10 +5,6 @@ import 'package:tenant_trail/backend/models/enums.dart';
 import 'package:tenant_trail/backend/repositories/issue_repository.dart';
 
 void main() {
-  // Seeded data (MockStore.seeded):
-  //   issue-1  reported      unit-4b   (tenant 1 lives there)
-  //   issue-2  acknowledged  unit-12a  (tenant 2 lives there)
-  //   issue-3  resolved      unit-4b
   const landlordId = 'user-landlord-1';
   const tenantId = 'user-tenant-1';
   const otherTenantId = 'user-tenant-2';
@@ -22,8 +18,8 @@ void main() {
   void signInAs(String userId) => store.setCurrentUserId(userId);
 
   Future<List<IssueEventType>> eventTypes(String issueId) async => [
-        for (final e in (await repo.getIssueDetail(issueId)).events) e.type,
-      ];
+    for (final e in (await repo.getIssueDetail(issueId)).events) e.type,
+  ];
 
   Future<IssueStatus> statusOf(String issueId) async =>
       (await repo.getIssueDetail(issueId)).issue.status;
@@ -37,7 +33,10 @@ void main() {
 
   group('changeStatus', () {
     test('landlord acknowledges a reported issue', () async {
-      final issue = await repo.changeStatus('issue-1', IssueStatus.acknowledged);
+      final issue = await repo.changeStatus(
+        'issue-1',
+        IssueStatus.acknowledged,
+      );
 
       expect(issue.status, IssueStatus.acknowledged);
       expect(await eventTypes('issue-1'), [
@@ -65,12 +64,10 @@ void main() {
     });
 
     test('blocks transitions that are not allowed', () async {
-      // reported -> resolved skips steps.
       await expectLater(
         repo.changeStatus('issue-1', IssueStatus.resolved),
         throwsA(isA<IssueValidationException>()),
       );
-      // acknowledged -> in progress only happens when the tenant confirms.
       await expectLater(
         repo.changeStatus('issue-2', IssueStatus.inProgress),
         throwsA(isA<IssueValidationException>()),
@@ -148,9 +145,8 @@ void main() {
       expect(schedule.status, ScheduleStatus.confirmed);
       expect(await statusOf('issue-2'), IssueStatus.inProgress);
       expect(
-        (await eventTypes('issue-2')).sublist(
-          (await eventTypes('issue-2')).length - 2,
-        ),
+        (await eventTypes('issue-2'))
+            .sublist((await eventTypes('issue-2')).length - 2),
         [IssueEventType.scheduleConfirmed, IssueEventType.inProgress],
       );
     });
@@ -199,26 +195,28 @@ void main() {
       expect(detail.events.last.message, 'After 2 PM please');
     });
 
-    test('landlord can propose a new time after a reschedule request',
-        () async {
-      await repo.proposeSchedule(
-        issueId: 'issue-2',
-        startsAt: start,
-        endsAt: end,
-      );
-      signInAs(otherTenantId);
-      await repo.requestReschedule('issue-2');
-      signInAs(landlordId);
+    test(
+      'landlord can propose a new time after a reschedule request',
+      () async {
+        await repo.proposeSchedule(
+          issueId: 'issue-2',
+          startsAt: start,
+          endsAt: end,
+        );
+        signInAs(otherTenantId);
+        await repo.requestReschedule('issue-2');
+        signInAs(landlordId);
 
-      final schedule = await repo.proposeSchedule(
-        issueId: 'issue-2',
-        startsAt: start.add(const Duration(days: 1)),
-        endsAt: end.add(const Duration(days: 1)),
-      );
+        final schedule = await repo.proposeSchedule(
+          issueId: 'issue-2',
+          startsAt: start.add(const Duration(days: 1)),
+          endsAt: end.add(const Duration(days: 1)),
+        );
 
-      expect(schedule.status, ScheduleStatus.proposed);
-      expect(await statusOf('issue-2'), IssueStatus.scheduled);
-    });
+        expect(schedule.status, ScheduleStatus.proposed);
+        expect(await statusOf('issue-2'), IssueStatus.scheduled);
+      },
+    );
   });
 
   test('full flow: reported to resolved', () async {
@@ -286,20 +284,22 @@ void main() {
       );
     });
 
-    test('watchNotes emits the list now and again when a note is added',
-        () async {
-      signInAs(tenantId);
-      final lengths = <int>[];
-      final subscription = repo
-          .watchNotes('issue-1')
-          .listen((notes) => lengths.add(notes.length));
+    test(
+      'watchNotes emits the list now and again when a note is added',
+      () async {
+        signInAs(tenantId);
+        final lengths = <int>[];
+        final subscription = repo
+            .watchNotes('issue-1')
+            .listen((notes) => lengths.add(notes.length));
 
-      await pumpEventQueue();
-      await repo.addNote(issueId: 'issue-1', body: 'Hello');
-      await pumpEventQueue();
-      await subscription.cancel();
+        await pumpEventQueue();
+        await repo.addNote(issueId: 'issue-1', body: 'Hello');
+        await pumpEventQueue();
+        await subscription.cancel();
 
-      expect(lengths, [0, 1]);
-    });
+        expect(lengths, [0, 1]);
+      },
+    );
   });
 }

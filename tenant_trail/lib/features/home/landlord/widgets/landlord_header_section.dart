@@ -1,7 +1,13 @@
+﻿import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/widgets/tenant_trail_branding.dart';
 
 class LandlordHeaderSection extends StatelessWidget {
   final String landlordName;
+  final String? landlordFullName;
+  final String? landlordAvatarUrl;
   final int totalUnits;
   final int openIssues;
   final VoidCallback onAddUnitPressed;
@@ -10,150 +16,169 @@ class LandlordHeaderSection extends StatelessWidget {
   const LandlordHeaderSection({
     super.key,
     this.landlordName = 'Sarah',
+    this.landlordFullName,
+    this.landlordAvatarUrl,
     required this.totalUnits,
     required this.openIssues,
     required this.onAddUnitPressed,
     this.onProfilePressed,
   });
 
-  static const Color _brandGreen = Color(0xFF236138);
-  static const Color _issueOrange = Color(0xFFC85A28);
+  static const Color _forestDark = Color(0xFF163B26);
+  static const Color _forestMid = Color(0xFF1F5634);
+  static const Color _terracotta = Color(0xFFE07A5F);
+
+  String get _initials {
+    final source = (landlordFullName?.trim().isNotEmpty ?? false)
+        ? landlordFullName!.trim()
+        : landlordName.trim();
+    final parts = source.split(RegExp(r'\s+'));
+    if (parts.isEmpty || parts.first.isEmpty) return 'L';
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
+  ImageProvider? get _avatarImage {
+    final path = landlordAvatarUrl?.trim();
+    if (path == null || path.isEmpty) return null;
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      return NetworkImage(path);
+    }
+    final file = File(path);
+    if (file.existsSync()) {
+      return FileImage(file);
+    }
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          color: Colors.white,
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    final imageProvider = _avatarImage;
+
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [_forestDark, _forestMid],
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+        child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    width: 34,
-                    height: 34,
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEAF3ED),
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    child: Image.asset(
-                      'assets/images/app_icon.png',
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => const Icon(
-                        Icons.home_work_rounded,
-                        color: _brandGreen,
-                        size: 20,
-                      ),
-                    ),
+                  const TenantTrailBranding(
+                    logoSize: 36,
+                    titleFontSize: 18,
+                    horizontal: true,
+                    showTitle: true,
+                    showTagline: false,
+                    lightOnDark: true,
+                    logoSpacing: 10,
                   ),
-                  const SizedBox(width: 10),
-                  const Text(
-                    'Tenant Trail',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: _brandGreen,
-                      letterSpacing: -0.3,
+                  GestureDetector(
+                    onTap: onProfilePressed,
+                    child: Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.4),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: CircleAvatar(
+                        radius: 19,
+                        backgroundColor: Colors.white.withValues(alpha: 0.16),
+                        backgroundImage: imageProvider,
+                        child: imageProvider == null
+                            ? Text(
+                                _initials,
+                                style: const TextStyle(
+                                  fontFamily: 'Manrope',
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : null,
+                      ),
                     ),
                   ),
                 ],
               ),
-              GestureDetector(
-                onTap: onProfilePressed,
-                child: CircleAvatar(
-                  radius: 19,
-                  backgroundColor: const Color(0xFFE8F1EC),
-                  child: Text(
-                    landlordName.isNotEmpty
-                        ? landlordName[0].toUpperCase()
-                        : 'L',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: _brandGreen,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const Divider(height: 1, thickness: 1, color: Color(0xFFEAECE9)),
+              const SizedBox(height: 22),
 
-        // Greeting (with subtle mint glow), KPI Stats & Add New Unit Button
-        Container(
-          decoration: const BoxDecoration(
-            gradient: RadialGradient(
-              center: Alignment(-0.7, -0.85),
-              radius: 1.1,
-              colors: [Color(0xFFE3EFE7), Color(0xFFFAF9F6)],
-            ),
-          ),
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
               Text(
-                'Welcome back!',
+                'Welcome back',
                 style: TextStyle(
-                  fontSize: 17,
+                  fontFamily: 'Manrope',
+                  fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: Colors.grey.shade600,
+                  color: Colors.white.withValues(alpha: 0.74),
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 'Hello, $landlordName',
                 style: const TextStyle(
-                  fontSize: 30,
+                  fontFamily: 'Manrope',
+                  fontSize: 28,
                   fontWeight: FontWeight.w800,
-                  color: _brandGreen,
                   letterSpacing: -0.5,
+                  height: 1.15,
+                  color: Colors.white,
                 ),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 20),
+
               Row(
                 children: [
                   Expanded(
-                    child: _StatCard(
-                      label: 'TOTAL UNITS',
+                    child: _KpiTile(
+                      label: 'Total Units',
                       value: totalUnits.toString().padLeft(2, '0'),
-                      valueColor: const Color(0xFF1E293B),
-                      watermarkIcon: Icons.apartment_rounded,
+                      icon: Icons.apartment_rounded,
+                      accent: Colors.white,
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 12),
                   Expanded(
-                    child: _StatCard(
-                      label: 'OPEN ISSUES',
+                    child: _KpiTile(
+                      label: 'Open Issues',
                       value: openIssues.toString().padLeft(2, '0'),
-                      valueColor: _issueOrange,
-                      watermarkIcon: Icons.warning_amber_rounded,
+                      icon: Icons.build_circle_outlined,
+                      accent: openIssues > 0 ? _terracotta : Colors.white,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
+
               SizedBox(
                 width: double.infinity,
-                height: 48,
-                child: ElevatedButton.icon(
+                height: 50,
+                child: FilledButton.icon(
                   onPressed: onAddUnitPressed,
-                  icon: const Icon(Icons.add_circle_outline_rounded, size: 19),
-                  label: const Text(
-                    'Add New Unit',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _brandGreen,
-                    foregroundColor: Colors.white,
+                  icon: const Icon(Icons.add_rounded, size: 20),
+                  label: const Text('Add New Unit'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: _forestDark,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    textStyle: const TextStyle(
+                      fontFamily: 'Manrope',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
@@ -161,63 +186,64 @@ class LandlordHeaderSection extends StatelessWidget {
             ],
           ),
         ),
-      ],
     );
   }
 }
 
-class _StatCard extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color valueColor;
-  final IconData watermarkIcon;
-
-  const _StatCard({
+class _KpiTile extends StatelessWidget {
+  const _KpiTile({
     required this.label,
     required this.value,
-    required this.valueColor,
-    required this.watermarkIcon,
+    required this.icon,
+    required this.accent,
   });
+
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color accent;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 100,
-      child: Stack(
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.11),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Positioned(
-            right: 4,
-            bottom: 2,
-            child: Icon(
-              watermarkIcon,
-              size: 68,
-              color: Colors.grey.withValues(alpha: 0.10),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
+          Row(
+            children: [
+              Icon(icon, size: 16, color: accent.withValues(alpha: 0.9)),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
                   label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
-                    color: Colors.grey.shade600,
+                    fontFamily: 'Manrope',
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white.withValues(alpha: 0.78),
                   ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  value,
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w800,
-                    color: valueColor,
-                  ),
-                ),
-              ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: TextStyle(
+              fontFamily: 'Manrope',
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.5,
+              height: 1.0,
+              color: accent,
             ),
           ),
         ],

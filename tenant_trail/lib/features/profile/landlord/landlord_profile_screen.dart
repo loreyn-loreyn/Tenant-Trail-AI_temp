@@ -1,12 +1,15 @@
+﻿import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../backend/models/backend_exception.dart';
 import '../../../backend/models/profile_models.dart';
 import '../../../backend/models/user_profile.dart';
 import '../../../backend/providers.dart';
+import '../../../core/widgets/tenant_trail_branding.dart';
 import 'widgets/manage_units_section.dart';
-import 'widgets/profile_header_card.dart';
 
 class LandlordProfileScreen extends ConsumerStatefulWidget {
   const LandlordProfileScreen({super.key, this.onLogout});
@@ -26,7 +29,6 @@ class _LandlordProfileScreenState extends ConsumerState<LandlordProfileScreen> {
   bool _isLoading = true;
   UserProfile? _profile;
   bool _pushNotifications = true;
-  bool _emailSummary = false;
   List<LandlordManagedUnit> _managedUnits = const [];
 
   @override
@@ -50,7 +52,6 @@ class _LandlordProfileScreenState extends ConsumerState<LandlordProfileScreen> {
       setState(() {
         _profile = profile;
         _pushNotifications = prefs.push;
-        _emailSummary = prefs.email;
         _managedUnits = units;
         _isLoading = false;
       });
@@ -81,9 +82,30 @@ class _LandlordProfileScreenState extends ConsumerState<LandlordProfileScreen> {
     }).toList();
   }
 
+  Future<void> _pickAvatar() async {
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 800,
+      imageQuality: 85,
+    );
+    if (picked == null || !mounted) return;
+    try {
+      final updated = await ref
+          .read(profileRepositoryProvider)
+          .updateProfile(avatarUrl: picked.path);
+      if (!mounted) return;
+      setState(() => _profile = updated);
+      ref.invalidate(currentUserProfileProvider);
+      _showSnack('Profile photo updated.');
+    } on BackendException catch (e) {
+      _showSnack(e.message);
+    }
+  }
+
   void _openEditProfileSheet() {
     final nameController = TextEditingController(
-      text: _profile?.fullName ?? 'Sarah Jenkins',
+      text: _profile?.fullName ?? '',
     );
     final bioController = TextEditingController(
       text: _profile?.bio ?? _defaultBio,
@@ -119,6 +141,7 @@ class _LandlordProfileScreenState extends ConsumerState<LandlordProfileScreen> {
               const SizedBox(height: 16),
               TextField(
                 controller: nameController,
+                textCapitalization: TextCapitalization.words,
                 decoration: InputDecoration(
                   labelText: 'Full Name',
                   border: OutlineInputBorder(
@@ -298,16 +321,51 @@ class _LandlordProfileScreenState extends ConsumerState<LandlordProfileScreen> {
   }
 
   Future<void> _handleRemoveUnit(ManagedUnit uiUnit) async {
+    final isOccupied = uiUnit.status == UnitStatus.active;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(isOccupied ? 'Remove Tenant?' : 'Delete Unit?'),
+        content: Text(
+          isOccupied
+              ? 'This will remove ${uiUnit.tenantLabel} from ${uiUnit.unitAndProperty}.'
+              : 'This will permanently delete ${uiUnit.unitAndProperty}.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(
+              isOccupied ? 'Remove' : 'Delete',
+              style: const TextStyle(color: Color(0xFFD9532F)),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
     try {
       await ref.read(profileRepositoryProvider).removeTenantOrUnit(uiUnit.id);
       await _loadData();
-      _showSnack('Updated ${uiUnit.unitAndProperty}');
+      _showSnack(
+        isOccupied
+            ? 'Removed tenant from ${uiUnit.unitAndProperty}.'
+            : 'Deleted ${uiUnit.unitAndProperty}.',
+      );
     } on BackendException catch (e) {
       _showSnack(e.message);
     }
   }
 
   Future<void> _handleResendAction(ManagedUnit uiUnit) async {
+    if (uiUnit.status == UnitStatus.active) {
+      _showSnack('${uiUnit.unitAndProperty} is already occupied.');
+      return;
+    }
     final target = _managedUnits.firstWhere(
       (m) => m.unit.id == uiUnit.id,
       orElse: () => _managedUnits.first,
@@ -342,20 +400,6 @@ class _LandlordProfileScreenState extends ConsumerState<LandlordProfileScreen> {
     }
   }
 
-  Future<void> _toggleEmail(bool val) async {
-    final previous = _emailSummary;
-    setState(() => _emailSummary = val);
-    try {
-      await ref
-          .read(profileRepositoryProvider)
-          .updateNotificationPrefs(email: val);
-    } on BackendException catch (e) {
-      if (!mounted) return;
-      setState(() => _emailSummary = previous);
-      _showSnack(e.message);
-    }
-  }
-
   Future<void> _handleLogout() async {
     try {
       await ref.read(authRepositoryProvider).signOut();
@@ -370,261 +414,346 @@ class _LandlordProfileScreenState extends ConsumerState<LandlordProfileScreen> {
   Widget build(BuildContext context) {
     final displayName = (_profile?.fullName.isNotEmpty ?? false)
         ? _profile!.fullName
-        : 'Sarah Jenkins';
+        : 'Landlord';
     final displayBio = (_profile?.bio?.trim().isNotEmpty ?? false)
         ? _profile!.bio!.trim()
         : _defaultBio;
 
+    const forestDark = Color(0xFF163B26);
+    const forestMid = Color(0xFF1F5634);
+    const forestSoft = Color(0xFFEAF3EC);
+    const paper = Color(0xFFF6F5F0);
+    const ink = Color(0xFF18221C);
+    const secondary = Color(0xFF4E5D53);
+    const line = Color(0xFFE2DFD5);
+
+    final avatarPath = _profile?.avatarUrl?.trim();
+    ImageProvider? avatarImage;
+    if (avatarPath != null && avatarPath.isNotEmpty) {
+      if (avatarPath.startsWith('http://') ||
+          avatarPath.startsWith('https://')) {
+        avatarImage = NetworkImage(avatarPath);
+      } else {
+        final f = File(avatarPath);
+        if (f.existsSync()) avatarImage = FileImage(f);
+      }
+    }
+
+    String initialsFor(String name) {
+      final parts = name.trim().split(RegExp(r'\s+'));
+      if (parts.isEmpty || parts.first.isEmpty) return 'L';
+      if (parts.length == 1) return parts.first[0].toUpperCase();
+      return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+    }
+
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF9F6),
-      body: Stack(
+      backgroundColor: paper,
+      body: Column(
         children: [
-          Positioned(
-            top: -60,
-            left: -80,
-            child: Container(
-              width: 440,
-              height: 440,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    const Color(0xFFC5E1D0).withValues(alpha: 0.85),
-                    const Color(0xFFDCECE2).withValues(alpha: 0.45),
-                    const Color(0xFFFAF9F6).withValues(alpha: 0.0),
-                  ],
-                  stops: const [0.0, 0.55, 1.0],
-                ),
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [forestDark, forestMid],
               ),
             ),
-          ),
-          Positioned(
-            top: 340,
-            right: -110,
-            child: Container(
-              width: 460,
-              height: 460,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    const Color(0xFFF0C7B3).withValues(alpha: 0.85),
-                    const Color(0xFFF6DFD3).withValues(alpha: 0.45),
-                    const Color(0xFFFAF9F6).withValues(alpha: 0.0),
-                  ],
-                  stops: const [0.0, 0.55, 1.0],
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: 40,
-            left: -100,
-            child: Container(
-              width: 380,
-              height: 380,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    const Color(0xFFCFE4D7).withValues(alpha: 0.7),
-                    const Color(0xFFFAF9F6).withValues(alpha: 0.0),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          SafeArea(
-            bottom: false,
-            child: RefreshIndicator(
-              color: _brandGreen,
-              onRefresh: _loadData,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.only(bottom: 32),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 16, 12),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Container(
-                      color: Colors.white.withValues(alpha: 0.85),
-                      padding: const EdgeInsets.fromLTRB(20, 10, 12, 10),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 34,
-                                height: 34,
-                                padding: const EdgeInsets.all(6),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFEAF3ED),
-                                  borderRadius: BorderRadius.circular(9),
-                                ),
-                                child: Image.asset(
-                                  'assets/images/app_icon.png',
-                                  fit: BoxFit.contain,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              const Text(
-                                'Tenant Trail',
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w600,
-                                  color: _brandGreen,
-                                  letterSpacing: -0.3,
-                                ),
-                              ),
-                            ],
-                          ),
-                          IconButton(
-                            onPressed: _openEditProfileSheet,
-                            icon: const Icon(
-                              Icons.more_vert_rounded,
-                              color: Color(0xFF1E293B),
-                            ),
-                          ),
-                        ],
+                    const TenantTrailBranding(
+                      logoSize: 36,
+                      titleFontSize: 18,
+                      horizontal: true,
+                      showTitle: true,
+                      showTagline: false,
+                      lightOnDark: true,
+                      logoSpacing: 10,
+                    ),
+                    TextButton.icon(
+                      onPressed: _openEditProfileSheet,
+                      icon: const Icon(
+                        Icons.edit_outlined,
+                        size: 16,
+                        color: Colors.white,
+                      ),
+                      label: const Text(
+                        'Edit',
+                        style: TextStyle(
+                          fontFamily: 'Manrope',
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                      style: TextButton.styleFrom(
+                        backgroundColor: Colors.white.withValues(alpha: 0.14),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(99),
+                        ),
                       ),
                     ),
-                    const Divider(
-                      height: 1,
-                      thickness: 1,
-                      color: Color(0xFFEAECE9),
-                    ),
-                    if (_isLoading)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 64),
-                        child: Center(
-                          child: CircularProgressIndicator(color: _brandGreen),
-                        ),
-                      )
-                    else
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ProfileHeaderCard(
-                              name: displayName,
-                              role: 'LANDLORD',
-                              bio: displayBio,
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: _isLoading
+                ? const Center(
+                    child: CircularProgressIndicator(color: forestDark),
+                  )
+                : RefreshIndicator(
+                    color: forestDark,
+                    onRefresh: _loadData,
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.only(bottom: 110),
+                      child: Stack(
+                        children: [
+                          Container(
+                            height: 92,
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [forestDark, forestMid],
+                              ),
+                              borderRadius: BorderRadius.vertical(
+                                bottom: Radius.circular(32),
+                              ),
                             ),
-                            const SizedBox(height: 22),
-                            if (_uiUnits.isEmpty)
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.fromLTRB(
+                                    24,
+                                    28,
+                                    24,
+                                    24,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(24),
+                                    border: Border.all(color: line),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: forestDark.withValues(
+                                          alpha: 0.08,
+                                        ),
+                                        blurRadius: 20,
+                                        offset: const Offset(0, 8),
+                                      ),
+                                    ],
+                                  ),
+                              child: Column(
+                                children: [
+                                  GestureDetector(
+                                    onTap: _pickAvatar,
+                                    child: Stack(
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.all(3),
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: forestMid
+                                                  .withValues(alpha: 0.25),
+                                              width: 2,
+                                            ),
+                                          ),
+                                          child: CircleAvatar(
+                                            radius: 42,
+                                            backgroundColor: forestSoft,
+                                            backgroundImage: avatarImage,
+                                            child: avatarImage == null
+                                                ? Text(
+                                                    initialsFor(displayName),
+                                                    style: const TextStyle(
+                                                      fontFamily: 'Manrope',
+                                                      fontSize: 28,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      color: forestDark,
+                                                    ),
+                                                  )
+                                                : null,
+                                          ),
+                                        ),
+                                        Positioned(
+                                          right: -2,
+                                          bottom: -2,
+                                          child: Container(
+                                            width: 30,
+                                            height: 30,
+                                            decoration: BoxDecoration(
+                                              color: forestDark,
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                color: Colors.white,
+                                                width: 2.4,
+                                              ),
+                                            ),
+                                            child: const Icon(
+                                              Icons.camera_alt_rounded,
+                                              size: 14,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    displayName,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontFamily: 'Manrope',
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.3,
+                                      color: ink,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  const Text(
+                                    'Landlord',
+                                    style: TextStyle(
+                                      fontFamily: 'Manrope',
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: forestMid,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    displayBio,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontFamily: 'Manrope',
+                                      fontSize: 14,
+                                      height: 1.5,
+                                      color: secondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                            if (_uiUnits.isEmpty) ...[
+                              const Text(
+                                'Manage Units',
+                                style: TextStyle(
+                                  fontFamily: 'Manrope',
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.2,
+                                  color: ink,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
                               Container(
                                 width: double.infinity,
-                                padding: const EdgeInsets.all(18),
+                                padding: const EdgeInsets.all(20),
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.9),
-                                  borderRadius: BorderRadius.circular(18),
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(color: line),
                                 ),
-                                child: Text(
+                                child: const Text(
                                   'No units yet. Add a unit from your dashboard to manage tenants here.',
                                   style: TextStyle(
-                                    fontSize: 13,
-                                    color: Colors.grey.shade600,
+                                    fontFamily: 'Manrope',
+                                    fontSize: 14.5,
+                                    height: 1.45,
+                                    color: secondary,
                                   ),
                                 ),
-                              )
-                            else
+                              ),
+                            ] else
                               ManageUnitsSection(
                                 units: _uiUnits,
                                 onEditUnit: _openEditUnitSheet,
                                 onRemoveUnit: _handleRemoveUnit,
                                 onResendAction: _handleResendAction,
                               ),
-                            const SizedBox(height: 22),
+                            const SizedBox(height: 24),
                             const Text(
-                              'Notification Settings',
+                              'Notifications',
                               style: TextStyle(
+                                fontFamily: 'Manrope',
                                 fontSize: 18,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF1E293B),
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.2,
+                                color: ink,
                               ),
                             ),
                             const SizedBox(height: 12),
                             Container(
                               decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.86),
-                                borderRadius: BorderRadius.circular(18),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.03),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(color: line),
                               ),
-                              child: Column(
-                                children: [
-                                  _NotificationTile(
-                                    icon: Icons.notifications_none_rounded,
-                                    title: 'Push Notifications',
-                                    subtitle: 'Maintenance alerts & messages',
-                                    value: _pushNotifications,
-                                    onChanged: _togglePush,
-                                  ),
-                                  const Divider(
-                                    height: 1,
-                                    indent: 56,
-                                    color: Color(0xFFF1F5F9),
-                                  ),
-                                  _NotificationTile(
-                                    icon: Icons.mail_outline_rounded,
-                                    title: 'Email Summary',
-                                    subtitle: 'Weekly performance reports',
-                                    value: _emailSummary,
-                                    onChanged: _toggleEmail,
-                                  ),
-                                ],
+                              child: _NotificationTile(
+                                icon: Icons.notifications_none_rounded,
+                                title: 'Push Notifications',
+                                subtitle: 'Maintenance alerts & updates',
+                                value: _pushNotifications,
+                                onChanged: _togglePush,
                               ),
                             ),
                             const SizedBox(height: 22),
                             SizedBox(
                               width: double.infinity,
-                              height: 50,
-                              child: TextButton.icon(
+                              height: 54,
+                              child: OutlinedButton.icon(
                                 onPressed: _handleLogout,
                                 icon: const Icon(
                                   Icons.logout_rounded,
-                                  color: Color(0xFFD9532F),
+                                  color: Color(0xFFC83E3B),
                                   size: 20,
                                 ),
                                 label: const Text(
-                                  'Logout',
+                                  'Log out',
                                   style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFFD9532F),
+                                    fontFamily: 'Manrope',
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFFC83E3B),
                                   ),
                                 ),
-                                style: TextButton.styleFrom(
-                                  backgroundColor: const Color(0xFFF9ECE9),
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  side: const BorderSide(color: line),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(16),
                                   ),
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 14),
-                            Center(
-                              child: Text(
-                                'Tenant Trail v2.4.0 • Secured with GlassGuard',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.grey.shade500,
-                                ),
-                              ),
-                            ),
                           ],
                         ),
                       ),
-                  ],
-                ),
-              ),
-            ),
+                        ],
+                      ),
+                    ),
+                  ),
           ),
         ],
       ),

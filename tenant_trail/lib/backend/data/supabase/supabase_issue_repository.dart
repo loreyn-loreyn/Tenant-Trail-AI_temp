@@ -32,9 +32,8 @@ class SupabaseIssueRepository implements IssueRepository {
     final bytes = List<int>.generate(16, (_) => _random.nextInt(256));
     bytes[6] = (bytes[6] & 0x0f) | 0x40;
     bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    final hex = [
-      for (final b in bytes) b.toRadixString(16).padLeft(2, '0'),
-    ].join();
+    final hex = [for (final b in bytes) b.toRadixString(16).padLeft(2, '0')]
+        .join();
     return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
         '${hex.substring(12, 16)}-${hex.substring(16, 20)}-'
         '${hex.substring(20, 32)}';
@@ -253,7 +252,9 @@ class SupabaseIssueRepository implements IssueRepository {
       final rawPhotos = draftRow['issue_photos'] as List<dynamic>? ?? const [];
       final objectPaths = [
         for (final item in rawPhotos)
-          _toObjectPath((item as Map<String, dynamic>)['storage_path'] as String),
+          _toObjectPath(
+            (item as Map<String, dynamic>)['storage_path'] as String,
+          ),
       ];
 
       if (objectPaths.isNotEmpty) {
@@ -413,9 +414,7 @@ class SupabaseIssueRepository implements IssueRepository {
           .eq('issue_id', issueId)
           .order('created_at', ascending: true);
 
-      final photos = [
-        for (final row in rows) IssuePhoto.fromJson(row),
-      ];
+      final photos = [for (final row in rows) IssuePhoto.fromJson(row)];
       if (!withSignedUrls || photos.isEmpty) return photos;
 
       final signedByPath = await _signObjectPaths([

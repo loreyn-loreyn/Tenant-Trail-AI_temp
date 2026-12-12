@@ -11,9 +11,7 @@ import '../../models/user_profile.dart';
 import '../../models/issue_event.dart';
 import '../../models/issue_note.dart';
 import '../../models/issue_schedule.dart';
-/// Compatibility view of the signed-in user, used by the mock issue
-/// repository. Built from the shared [UserProfile]. Remove once the issue
-/// repository reads [UserProfile] directly.
+
 class MockUserSession {
   const MockUserSession({
     required this.userId,
@@ -59,21 +57,21 @@ class MockStore {
     int initialIdCounter = 1,
     int initialTicketCounter = 100,
     Random? random,
-  })  : _currentUserId = initialUserId,
-        profiles = profiles ?? {},
-        passwordsByEmail = passwordsByEmail ?? {},
-        units = units ?? {},
-        unitMembers = List<MockUnitMember>.of(unitMembers ?? const []),
-        invites = invites ?? {},
-        issues = issues ?? {},
-        photos = photos ?? {},
-        photoBytes = photoBytes ?? {},
-        events = events ?? {},
-        notes = notes ?? {},
-        schedules = schedules ?? {},
-        _idCounter = initialIdCounter,
-        _ticketCounter = initialTicketCounter,
-        _random = random ?? Random();
+  }) : _currentUserId = initialUserId,
+       profiles = profiles ?? {},
+       passwordsByEmail = passwordsByEmail ?? {},
+       units = units ?? {},
+       unitMembers = List<MockUnitMember>.of(unitMembers ?? const []),
+       invites = invites ?? {},
+       issues = issues ?? {},
+       photos = photos ?? {},
+       photoBytes = photoBytes ?? {},
+       events = events ?? {},
+       notes = notes ?? {},
+       schedules = schedules ?? {},
+       _idCounter = initialIdCounter,
+       _ticketCounter = initialTicketCounter,
+       _random = random ?? Random();
 
   static const demoLandlordEmail = 'landlord@tenanttrail.demo';
   static const demoTenantEmail = 'tenant@tenanttrail.demo';
@@ -83,8 +81,6 @@ class MockStore {
   static const demoExpiredCode = '000000';
   static const demoOccupiedUnitCode = '999999';
 
-  /// Pass [initialUserId] to start signed in as that user, or [initialRole]
-  /// to start as the demo landlord / first demo tenant. Neither = signed out.
   factory MockStore.seeded({String? initialUserId, UserRole? initialRole}) {
     const landlord = UserProfile(
       id: 'user-landlord-1',
@@ -133,8 +129,6 @@ class MockStore {
       id: 'invite-demo-valid',
       code: demoInviteCode,
       unitId: unit3.id,
-      // Empty email in Mock Mode acts as a wildcard demo code for
-      // single-device testing.
       tenantEmail: '',
       expiresAt: now.add(const Duration(days: 7)),
     );
@@ -211,48 +205,89 @@ class MockStore {
       ),
     };
 
-     IssueEvent seedEvent(
+    IssueEvent seedEvent(
       String id,
       String issueId,
       IssueEventType type,
       UserProfile actor,
       DateTime at,
-    ) =>
-        IssueEvent(
-          id: id,
-          issueId: issueId,
-          type: type,
-          actorId: actor.id,
-          actorName: actor.fullName,
-          actorRole: actor.role,
-          createdAt: at,
-        );
+    ) => IssueEvent(
+      id: id,
+      issueId: issueId,
+      type: type,
+      actorId: actor.id,
+      actorName: actor.fullName,
+      actorRole: actor.role,
+      createdAt: at,
+    );
 
     DateTime ago(Duration d) => now.subtract(d);
 
     final seededEvents = <String, IssueEvent>{
       for (final e in [
-        // issue-1: reported, waiting for the landlord.
-        seedEvent('event-seed-1', 'issue-1', IssueEventType.reported,
-            tenant1, ago(const Duration(hours: 2))),
-        // issue-2: acknowledged.
-        seedEvent('event-seed-2', 'issue-2', IssueEventType.reported,
-            tenant2, ago(const Duration(hours: 5))),
-        seedEvent('event-seed-3', 'issue-2', IssueEventType.acknowledged,
-            landlord, ago(const Duration(hours: 4))),
-        // issue-3: went through the full trail and is resolved.
-        seedEvent('event-seed-4', 'issue-3', IssueEventType.reported,
-            landlord, ago(const Duration(days: 3))),
-        seedEvent('event-seed-5', 'issue-3', IssueEventType.acknowledged,
-            landlord, ago(const Duration(days: 2, hours: 23))),
-        seedEvent('event-seed-6', 'issue-3', IssueEventType.scheduled,
-            landlord, ago(const Duration(days: 2, hours: 20))),
-        seedEvent('event-seed-7', 'issue-3', IssueEventType.scheduleConfirmed,
-            tenant1, ago(const Duration(days: 2, hours: 18))),
-        seedEvent('event-seed-8', 'issue-3', IssueEventType.inProgress,
-            tenant1, ago(const Duration(days: 2, hours: 18))),
-        seedEvent('event-seed-9', 'issue-3', IssueEventType.resolved,
-            landlord, ago(const Duration(days: 1))),
+        seedEvent(
+          'event-seed-1',
+          'issue-1',
+          IssueEventType.reported,
+          tenant1,
+          ago(const Duration(hours: 2)),
+        ),
+        seedEvent(
+          'event-seed-2',
+          'issue-2',
+          IssueEventType.reported,
+          tenant2,
+          ago(const Duration(hours: 5)),
+        ),
+        seedEvent(
+          'event-seed-3',
+          'issue-2',
+          IssueEventType.acknowledged,
+          landlord,
+          ago(const Duration(hours: 4)),
+        ),
+        seedEvent(
+          'event-seed-4',
+          'issue-3',
+          IssueEventType.reported,
+          landlord,
+          ago(const Duration(days: 3)),
+        ),
+        seedEvent(
+          'event-seed-5',
+          'issue-3',
+          IssueEventType.acknowledged,
+          landlord,
+          ago(const Duration(days: 2, hours: 23)),
+        ),
+        seedEvent(
+          'event-seed-6',
+          'issue-3',
+          IssueEventType.scheduled,
+          landlord,
+          ago(const Duration(days: 2, hours: 20)),
+        ),
+        seedEvent(
+          'event-seed-7',
+          'issue-3',
+          IssueEventType.scheduleConfirmed,
+          tenant1,
+          ago(const Duration(days: 2, hours: 18)),
+        ),
+        seedEvent(
+          'event-seed-8',
+          'issue-3',
+          IssueEventType.inProgress,
+          tenant1,
+          ago(const Duration(days: 2, hours: 18)),
+        ),
+        seedEvent(
+          'event-seed-9',
+          'issue-3',
+          IssueEventType.resolved,
+          landlord,
+          ago(const Duration(days: 1)),
+        ),
       ])
         e.id: e,
     };
@@ -302,7 +337,8 @@ class MockStore {
       ),
     };
 
-    final startUserId = initialUserId ??
+    final startUserId =
+        initialUserId ??
         switch (initialRole) {
           UserRole.landlord => landlord.id,
           UserRole.tenant => tenant1.id,
@@ -336,33 +372,30 @@ class MockStore {
       events: seededEvents,
       notes: seededNotes,
       schedules: seededSchedules,
-      // Starts above the seeded issue ids (issue-1 .. issue-3).
       initialIdCounter: 10,
       initialTicketCounter: 4,
     );
   }
 
-  // ---- Auth, units, invites (from staging) ----
+  // Auth, units, invites (from staging)
   final Map<String, UserProfile> profiles;
   final Map<String, String> passwordsByEmail;
   final Map<String, Unit> units;
   final List<MockUnitMember> unitMembers;
   final Map<String, Invite> invites;
 
-  // ---- Issues (from log-issue) ----
+  // Issues (from log-issue)
   final Map<String, Issue> issues;
   final Map<String, IssuePhoto> photos;
   final Map<String, Uint8List> photoBytes;
-   final Map<String, IssueEvent> events;
+  final Map<String, IssueEvent> events;
   final Map<String, IssueNote> notes;
 
-  /// One schedule per issue, keyed by issue id.
   final Map<String, IssueSchedule> schedules;
 
   final StreamController<String> _noteChanges =
       StreamController<String>.broadcast();
 
-  /// Emits the issue id whenever a note is added to it.
   Stream<String> get noteChanges => _noteChanges.stream;
 
   void notifyNotesChanged(String issueId) {
@@ -400,9 +433,8 @@ class MockStore {
     return null;
   }
 
-  // ---- Compatibility for the issue repository ----
+  // Compatibility for the issue repository
 
-  /// Null when the user has not chosen a role yet.
   MockUserSession? _sessionFor(UserProfile profile) {
     final role = profile.role;
     if (role == null) return null;
@@ -413,7 +445,6 @@ class MockStore {
     );
   }
 
-  /// The signed-in user. Throws if nobody is signed in or no role is set.
   MockUserSession get currentUser {
     final profile = currentProfile;
     final session = profile == null ? null : _sessionFor(profile);
@@ -422,7 +453,7 @@ class MockStore {
     }
     return session;
   }
-    /// Compatibility for tests and screens that switch the signed-in user.
+
   set currentUser(MockUserSession session) {
     setCurrentUserId(session.userId);
   }
@@ -436,7 +467,7 @@ class MockStore {
     return result;
   }
 
-  // ---- Units and tenants ----
+  // Units and tenants
 
   String? activeUnitIdForTenant(String tenantId) {
     for (final member in unitMembers) {
@@ -468,7 +499,7 @@ class MockStore {
     ];
   }
 
-  // ---- Access rules for issues ----
+  // Access rules for issues
 
   bool canAccessUnit(MockUserSession user, String unitId) {
     final unit = units[unitId];
@@ -479,7 +510,6 @@ class MockStore {
     };
   }
 
-  /// Drafts are visible only to their author.
   bool canReadIssue(MockUserSession user, Issue issue) {
     if (issue.isDraft) {
       return issue.reportedBy == user.userId;
@@ -488,20 +518,19 @@ class MockStore {
   }
 
   List<IssuePhoto> photosForIssue(String issueId) => [
-        for (final photo in photos.values)
-          if (photo.issueId == issueId) photo,
-      ]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    for (final photo in photos.values)
+      if (photo.issueId == issueId) photo,
+  ]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
 
-     /// Oldest first, like the History trail.
   List<IssueEvent> eventsForIssue(String issueId) => [
-        for (final event in events.values)
-          if (event.issueId == issueId) event,
-      ]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    for (final event in events.values)
+      if (event.issueId == issueId) event,
+  ]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
 
   List<IssueNote> notesForIssue(String issueId) => [
-        for (final note in notes.values)
-          if (note.issueId == issueId) note,
-      ]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    for (final note in notes.values)
+      if (note.issueId == issueId) note,
+  ]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
 
   IssueEvent addEvent(
     String issueId,
@@ -522,9 +551,9 @@ class MockStore {
     );
     events[event.id] = event;
     return event;
-  }   
+  }
 
-  // ---- Id generators ----
+  // Id generators
 
   String nextId(String prefix) {
     final id = '$prefix-${_idCounter++}';

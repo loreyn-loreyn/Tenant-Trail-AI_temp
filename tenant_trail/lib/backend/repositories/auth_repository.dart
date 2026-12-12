@@ -2,11 +2,15 @@ import '../models/enums.dart';
 import '../models/user_profile.dart';
 
 abstract class AuthRepository {
-  /// Synchronously returns the currently signed-in user's ID, or `null` if signed out.
+  static const String passwordResetRedirectUrl = 'tenanttrail://reset-password';
+
   String? get currentUserId;
 
-  /// Emits the signed-in user ID (or `null` when signed out) whenever the auth session changes.
   Stream<String?> authStateChanges();
+
+  bool get isPasswordRecoveryPending;
+
+  Stream<bool> passwordRecoveryChanges();
 
   Future<UserProfile> signUpWithEmail({
     required String email,
@@ -25,10 +29,15 @@ abstract class AuthRepository {
 
   Future<void> resetPassword(String email);
 
+  Future<void> updatePassword(String newPassword);
+
+  void clearPasswordRecovery();
+
   Future<UserProfile?> getCurrentProfile();
 
-  /// Sets `profiles.role` once for the signed-in user. Once set, changing role is blocked by both the database trigger and mock repository.
   Future<UserProfile> setRole(UserRole role);
-  
+
   Future<bool> hasActiveUnit();
+
+  void dispose() {}
 }

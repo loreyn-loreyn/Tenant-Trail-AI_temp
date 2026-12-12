@@ -1,3 +1,4 @@
+﻿import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +10,7 @@ import '../shell/tenant_shell.dart';
 import 'choose_role_screen.dart';
 import 'tenant_signup_screen.dart';
 import 'widgets/auth_progress_trail.dart';
+import 'widgets/legal_documents.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({super.key, this.initialIsSignUp = true});
@@ -28,13 +30,18 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   bool _isPasswordVisible = false;
   bool _isSubmitting = false;
   String? _errorMessage;
+  late final TapGestureRecognizer _termsRecognizer;
+  late final TapGestureRecognizer _privacyRecognizer;
 
-  static const Color _green = Color(0xFF3D7A4F);
-  static const Color _darkGreen = Color(0xFF236138);
-  static const Color _textColor = Color(0xFF615E56);
-  static const Color _placeholderColor = Color(0xFF707970);
-  static const Color _borderColor = Color(0xFFC0C9BE);
-  static const Color _errorColor = Color(0xFFB3261E);
+  static const Color _forestDark = Color(0xFF163B26);
+  static const Color _forestMid = Color(0xFF1F5634);
+  static const Color _paper = Color(0xFFF6F5F0);
+  static const Color _ink = Color(0xFF18221C);
+  static const Color _secondary = Color(0xFF4E5D53);
+  static const Color _muted = Color(0xFF7A877F);
+  static const Color _line = Color(0xFFE2DFD5);
+  static const Color _surfaceAlt = Color(0xFFEEECE4);
+  static const Color _errorColor = Color(0xFFC83E3B);
 
   static final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
@@ -42,6 +49,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   void initState() {
     super.initState();
     _isSignUp = widget.initialIsSignUp;
+    _termsRecognizer = TapGestureRecognizer()
+      ..onTap = () =>
+          showLegalDocumentSheet(context, LegalDocumentType.termsOfService);
+    _privacyRecognizer = TapGestureRecognizer()
+      ..onTap = () =>
+          showLegalDocumentSheet(context, LegalDocumentType.privacyPolicy);
   }
 
   String? _validateInputs() {
@@ -74,6 +87,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     }
 
     FocusScope.of(context).unfocus();
+
+    if (_isSignUp) {
+      final accepted = await showSignUpLegalConsentDialog(context);
+      if (!accepted || !mounted) return;
+    }
+
     setState(() {
       _isSubmitting = true;
       _errorMessage = null;
@@ -90,9 +109,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         );
         if (!mounted) return;
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (context) => const ChooseRoleScreen(),
-          ),
+          MaterialPageRoute(builder: (context) => const ChooseRoleScreen()),
         );
       } else {
         await authRepo.signInWithEmail(
@@ -137,6 +154,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     if (_isSubmitting) return;
 
     FocusScope.of(context).unfocus();
+
+    if (_isSignUp) {
+      final accepted = await showSignUpLegalConsentDialog(context);
+      if (!accepted || !mounted) return;
+    }
+
     setState(() {
       _isSubmitting = true;
       _errorMessage = null;
@@ -152,86 +175,19 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       if (!mounted) return;
       if (error.code == 'GOOGLE_SIGN_IN_CANCELLED') return;
       setState(() => _errorMessage = error.message);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
     } catch (_) {
       if (!mounted) return;
-      setState(() {
-        _errorMessage = 'Could not sign in with Google. Please try again.';
-      });
+      const message = 'Could not sign in with Google. Please try again.';
+      setState(() => _errorMessage = message);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text(message)));
     } finally {
       if (mounted) {
         setState(() => _isSubmitting = false);
       }
     }
-  }
-
-  Future<void> _pickDemoUserLogin() async {
-    if (_isSubmitting) return;
-
-    final selectedEmail = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => SimpleDialog(
-        backgroundColor: const Color(0xFFF1F7F2),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Text(
-          'Demo Login (Mock Mode)',
-          style: TextStyle(
-            fontFamily: 'Manrope',
-            fontWeight: FontWeight.w800,
-            fontSize: 18,
-            color: _darkGreen,
-          ),
-        ),
-        children: [
-          SimpleDialogOption(
-            onPressed: () =>
-                Navigator.pop(dialogContext, DemoAuthCredentials.landlordEmail),
-            child: const ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                'Landlord — Sarah Jenkins',
-                style: TextStyle(
-                  fontFamily: 'Manrope',
-                  fontWeight: FontWeight.w700,
-                  color: _darkGreen,
-                ),
-              ),
-              subtitle: Text(
-                DemoAuthCredentials.landlordEmail,
-                style: TextStyle(fontFamily: 'Manrope', fontSize: 12),
-              ),
-            ),
-          ),
-          SimpleDialogOption(
-            onPressed: () =>
-                Navigator.pop(dialogContext, DemoAuthCredentials.tenantEmail),
-            child: const ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                'Tenant — Mark Torres (Unit 4B)',
-                style: TextStyle(
-                  fontFamily: 'Manrope',
-                  fontWeight: FontWeight.w700,
-                  color: _darkGreen,
-                ),
-              ),
-              subtitle: Text(
-                DemoAuthCredentials.tenantEmail,
-                style: TextStyle(fontFamily: 'Manrope', fontSize: 12),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    if (selectedEmail == null || !mounted) return;
-
-    setState(() {
-      _emailController.text = selectedEmail;
-      _passwordController.text = DemoAuthCredentials.password;
-      _errorMessage = null;
-    });
-    await _continue();
   }
 
   Future<void> _handleForgotPassword() async {
@@ -254,7 +210,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Password reset instructions sent to $email.'),
+          content: Text(
+            'Password reset link sent to $email. Open the link on this device to set a new password.',
+          ),
         ),
       );
     } on BackendException catch (error) {
@@ -282,6 +240,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   @override
   void dispose() {
+    _termsRecognizer.dispose();
+    _privacyRecognizer.dispose();
     _fullNameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
@@ -290,165 +250,187 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isMockMode = ref.watch(appConfigProvider).isMock;
-
     return Scaffold(
-      backgroundColor: const Color(0xFFA9D7BE),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight - 44,
-                ),
+      backgroundColor: _forestDark,
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [_forestDark, _forestMid],
+            stops: [0.0, 0.42],
+          ),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const TenantTrailBranding(
-                      logoSize: 88,
+                      logoSize: 46,
+                      titleFontSize: 20,
+                      horizontal: true,
                       showTitle: true,
-                      showTagline: true,
+                      showTagline: false,
+                      enableHero: true,
+                      lightOnDark: true,
+                      logoSpacing: 12,
                     ),
-                    const SizedBox(height: 20),
-                    _buildAuthCard(isMockMode: isMockMode),
-                    const SizedBox(height: 18),
-                    _buildFooter(),
-                    const SizedBox(height: 14),
-                    const AuthProgressTrail(currentStep: 1),
+                    const SizedBox(height: 22),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      switchInCurve: Curves.easeOutCubic,
+                      layoutBuilder: (current, previous) => Stack(
+                        alignment: Alignment.centerLeft,
+                        children: [...previous, ?current],
+                      ),
+                      child: Column(
+                        key: ValueKey(_isSignUp),
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _isSignUp ? 'Create your account' : 'Welcome back',
+                            style: const TextStyle(
+                              fontFamily: 'Manrope',
+                              fontSize: 28,
+                              height: 1.15,
+                              letterSpacing: -0.5,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            _isSignUp
+                                ? 'Document and track repairs in one shared place.'
+                                : 'Sign in to check your repair updates.',
+                            style: TextStyle(
+                              fontFamily: 'Manrope',
+                              fontSize: 15,
+                              height: 1.4,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.white.withValues(alpha: 0.78),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
-            );
-          },
-        ),
-      ),
-    );
-  }
 
-  Widget _buildAuthCard({required bool isMockMode}) {
-    return Container(
-      width: double.infinity,
-      constraints: const BoxConstraints(maxWidth: 350),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 32,
-        vertical: 28,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(32),
-        boxShadow: [
-          BoxShadow(
-            color: _darkGreen.withValues(alpha: 0.08),
-            offset: const Offset(0, 40),
-            blurRadius: 40,
-            spreadRadius: -15,
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _buildSegmentControl(),
-          const SizedBox(height: 24),
-          _buildFormFields(),
-          if (!_isSignUp) ...[
-            const SizedBox(height: 6),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: _isSubmitting ? null : _handleForgotPassword,
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  minimumSize: const Size(0, 32),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: const Text(
-                  'Forgot password?',
-                  style: TextStyle(
-                    fontFamily: 'Manrope',
-                    fontWeight: FontWeight.w600,
-                    fontSize: 11,
-                    color: _green,
+              Expanded(
+                child: _RouteCardEntrance(
+                  child: Container(
+                    width: double.infinity,
+                    decoration: const BoxDecoration(
+                      color: _paper,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(32),
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        Expanded(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _buildSegmentControl(),
+                                const SizedBox(height: 24),
+                                _buildFormFields(),
+                                if (_errorMessage != null) ...[
+                                  const SizedBox(height: 14),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 10,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: _errorColor.withValues(alpha: 0.08),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      _errorMessage!,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontFamily: 'Manrope',
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13.5,
+                                        color: _errorColor,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 24),
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 54,
+                                  child: FilledButton(
+                                    onPressed: _isSubmitting ? null : _continue,
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: _forestDark,
+                                      foregroundColor: Colors.white,
+                                      disabledBackgroundColor:
+                                          _forestDark.withValues(alpha: 0.55),
+                                      elevation: 0,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                    ),
+                                    child: _isSubmitting
+                                        ? const SizedBox(
+                                            width: 22,
+                                            height: 22,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2.2,
+                                              color: Colors.white,
+                                            ),
+                                          )
+                                        : const Text(
+                                            'Continue',
+                                            style: TextStyle(
+                                              fontFamily: 'Manrope',
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 16,
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                                const SizedBox(height: 18),
+                                _buildOrDivider(),
+                                const SizedBox(height: 18),
+                                _buildGoogleButton(),
+                                const SizedBox(height: 20),
+                                _buildTermsText(),
+                              ],
+                            ),
+                          ),
+                        ),
+                        if (MediaQuery.viewInsetsOf(context).bottom == 0)
+                          const SafeArea(
+                            top: false,
+                            child: Padding(
+                              padding: EdgeInsets.fromLTRB(24, 10, 24, 24),
+                              child: Center(
+                                child: AuthProgressTrail(currentStep: 1),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
-          if (_errorMessage != null) ...[
-            const SizedBox(height: 12),
-            Text(
-              _errorMessage!,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontFamily: 'Manrope',
-                fontWeight: FontWeight.w500,
-                fontSize: 12,
-                color: _errorColor,
-              ),
-            ),
-          ],
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            height: 58,
-            child: ElevatedButton(
-              onPressed: _isSubmitting ? null : _continue,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _green,
-                foregroundColor: Colors.white,
-                disabledBackgroundColor: _green.withValues(alpha: 0.6),
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 16,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(48),
-                ),
-              ),
-              child: _isSubmitting
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Text(
-                      'Continue',
-                      style: TextStyle(
-                        fontFamily: 'Manrope',
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                      ),
-                    ),
-            ),
+            ],
           ),
-          if (isMockMode && !_isSignUp) ...[
-            const SizedBox(height: 10),
-            TextButton(
-              onPressed: _isSubmitting ? null : _pickDemoUserLogin,
-              child: const Text(
-                'Use Demo Account',
-                style: TextStyle(
-                  fontFamily: 'Manrope',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12,
-                  color: _darkGreen,
-                ),
-              ),
-            ),
-          ],
-          const SizedBox(height: 16),
-          _buildOrDivider(),
-          const SizedBox(height: 20),
-          _buildGoogleButton(),
-          const SizedBox(height: 18),
-          _buildTermsText(),
-        ],
+        ),
       ),
     );
   }
@@ -456,17 +438,47 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   Widget _buildSegmentControl() {
     return Container(
       width: double.infinity,
-      height: 38,
+      height: 48,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1EDEA).withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(9999),
+        color: _surfaceAlt,
+        borderRadius: BorderRadius.circular(99),
       ),
-      child: Row(
-        children: [
-          _buildSegmentButton('Log In', false),
-          _buildSegmentButton('Sign Up', true),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final halfWidth = constraints.maxWidth / 2;
+          return Stack(
+            children: [
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                left: _isSignUp ? halfWidth : 0,
+                top: 0,
+                bottom: 0,
+                width: halfWidth,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(99),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.07),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Row(
+                children: [
+                  _buildSegmentButton('Log In', false),
+                  _buildSegmentButton('Sign Up', true),
+                ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -476,33 +488,18 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
     return Expanded(
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () => _switchMode(isSignUp),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: isSelected ? Colors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(9999),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      offset: const Offset(0, 4),
-                      blurRadius: 12,
-                    ),
-                  ]
-                : [],
-          ),
-          child: Text(
-            label,
+        child: Center(
+          child: AnimatedDefaultTextStyle(
+            duration: const Duration(milliseconds: 180),
             style: TextStyle(
               fontFamily: 'Manrope',
-              fontWeight: FontWeight.w600,
-              fontSize: 11,
-              height: 14 / 11,
-              letterSpacing: 0.22,
-              color: isSelected ? _green : _textColor,
+              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+              fontSize: 14.5,
+              color: isSelected ? _forestDark : _secondary,
             ),
+            child: Text(label),
           ),
         ),
       ),
@@ -517,27 +514,45 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             label: 'Full Name',
             hint: 'Alex Rivera',
             controller: _fullNameController,
+            prefixIcon: Icons.person_outline_rounded,
             keyboardType: TextInputType.name,
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.next,
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
         ],
         _buildInputField(
           label: 'Email',
           hint: 'name@example.com',
           controller: _emailController,
+          prefixIcon: Icons.mail_outline_rounded,
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
         _buildInputField(
           label: 'Password',
           hint: 'Enter your password',
+          helperText: _isSignUp ? 'At least 6 characters' : null,
           controller: _passwordController,
+          prefixIcon: Icons.lock_outline_rounded,
           obscureText: !_isPasswordVisible,
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _continue(),
+          labelTrailing: !_isSignUp
+              ? GestureDetector(
+                  onTap: _isSubmitting ? null : _handleForgotPassword,
+                  child: const Text(
+                    'Forgot password?',
+                    style: TextStyle(
+                      fontFamily: 'Manrope',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13.5,
+                      color: _forestMid,
+                    ),
+                  ),
+                )
+              : null,
           suffixIcon: IconButton(
             onPressed: () {
               setState(() {
@@ -548,8 +563,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               _isPasswordVisible
                   ? Icons.visibility_off_outlined
                   : Icons.visibility_outlined,
-              color: _placeholderColor.withValues(alpha: 0.5),
-              size: 19,
+              color: _secondary,
+              size: 21,
             ),
           ),
         ),
@@ -561,6 +576,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     required String label,
     required String hint,
     required TextEditingController controller,
+    IconData? prefixIcon,
+    Widget? labelTrailing,
+    String? helperText,
     TextInputType? keyboardType,
     TextCapitalization textCapitalization = TextCapitalization.none,
     TextInputAction? textInputAction,
@@ -571,110 +589,113 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              label,
+              style: const TextStyle(
+                fontFamily: 'Manrope',
+                fontWeight: FontWeight.w700,
+                fontSize: 13.5,
+                color: _ink,
+              ),
+            ),
+            ?labelTrailing,
+          ],
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          controller: controller,
+          enabled: !_isSubmitting,
+          keyboardType: keyboardType,
+          textCapitalization: textCapitalization,
+          textInputAction: textInputAction,
+          obscureText: obscureText,
+          onSubmitted: onSubmitted,
+          onChanged: (_) {
+            if (_errorMessage != null) {
+              setState(() => _errorMessage = null);
+            }
+          },
           style: const TextStyle(
             fontFamily: 'Manrope',
-            fontWeight: FontWeight.w600,
-            fontSize: 11,
-            height: 14 / 11,
-            letterSpacing: 0.22,
-            color: _textColor,
+            fontWeight: FontWeight.w500,
+            fontSize: 15.5,
+            color: _ink,
           ),
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          height: 54,
-          child: TextField(
-            controller: controller,
-            enabled: !_isSubmitting,
-            keyboardType: keyboardType,
-            textCapitalization: textCapitalization,
-            textInputAction: textInputAction,
-            obscureText: obscureText,
-            onSubmitted: onSubmitted,
-            onChanged: (_) {
-              if (_errorMessage != null) {
-                setState(() => _errorMessage = null);
-              }
-            },
-            style: const TextStyle(
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: const TextStyle(
               fontFamily: 'Manrope',
               fontWeight: FontWeight.w400,
-              fontSize: 13,
-              color: _textColor,
+              fontSize: 15.5,
+              color: _muted,
             ),
-            decoration: InputDecoration(
-              hintText: hint,
-              hintStyle: TextStyle(
-                fontFamily: 'Manrope',
-                fontWeight: FontWeight.w400,
-                fontSize: 13,
-                color: _placeholderColor.withValues(alpha: 0.5),
+            filled: true,
+            fillColor: Colors.white,
+            prefixIcon: prefixIcon != null
+                ? Icon(prefixIcon, size: 20, color: _muted)
+                : null,
+            prefixIconConstraints: const BoxConstraints(
+              minWidth: 44,
+              minHeight: 44,
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 14,
+            ),
+            suffixIcon: suffixIcon,
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: _line, width: 1.2),
+            ),
+            disabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(
+                color: _line.withValues(alpha: 0.6),
+                width: 1.2,
               ),
-              filled: true,
-              fillColor: Colors.white.withValues(alpha: 0.3),
-              contentPadding: const EdgeInsets.fromLTRB(16, 17, 16, 15),
-              suffixIcon: suffixIcon,
-              suffixIconConstraints: const BoxConstraints(
-                minWidth: 44,
-                minHeight: 44,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(48),
-                borderSide: BorderSide(
-                  color: _borderColor.withValues(alpha: 0.4),
-                  width: 1,
-                ),
-              ),
-              disabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(48),
-                borderSide: BorderSide(
-                  color: _borderColor.withValues(alpha: 0.25),
-                  width: 1,
-                ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(48),
-                borderSide: const BorderSide(
-                  color: _green,
-                  width: 1,
-                ),
-              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: _forestMid, width: 1.6),
             ),
           ),
         ),
+        if (helperText != null) ...[
+          const SizedBox(height: 5),
+          Text(
+            helperText,
+            style: const TextStyle(
+              fontFamily: 'Manrope',
+              fontWeight: FontWeight.w500,
+              fontSize: 12,
+              color: _muted,
+            ),
+          ),
+        ],
       ],
     );
   }
 
   Widget _buildOrDivider() {
-    return Row(
+    return const Row(
       children: [
-        Expanded(
-          child: Divider(
-            color: _textColor.withValues(alpha: 0.3),
-            thickness: 1,
-          ),
-        ),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 12),
+        Expanded(child: Divider(color: _line, thickness: 1)),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 14),
           child: Text(
-            'OR',
+            'or',
             style: TextStyle(
               fontFamily: 'Manrope',
               fontWeight: FontWeight.w600,
-              fontSize: 10,
-              color: _textColor,
+              fontSize: 13,
+              color: _muted,
             ),
           ),
         ),
-        Expanded(
-          child: Divider(
-            color: _textColor.withValues(alpha: 0.3),
-            thickness: 1,
-          ),
-        ),
+        Expanded(child: Divider(color: _line, thickness: 1)),
       ],
     );
   }
@@ -682,27 +703,21 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   Widget _buildGoogleButton() {
     return SizedBox(
       width: double.infinity,
-      height: 54,
+      height: 52,
       child: OutlinedButton(
         onPressed: _isSubmitting ? null : _continueWithGoogle,
         style: OutlinedButton.styleFrom(
-          backgroundColor: Colors.white.withValues(alpha: 0.55),
-          foregroundColor: _textColor,
-          side: BorderSide(
-            color: _borderColor.withValues(alpha: 0.4),
-          ),
+          backgroundColor: Colors.white,
+          foregroundColor: _ink,
+          side: const BorderSide(color: _line, width: 1.2),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(48),
+            borderRadius: BorderRadius.circular(16),
           ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Image.asset(
-              'assets/images/google_logo.png',
-              width: 20,
-              height: 20,
-            ),
+            Image.asset('assets/images/google_logo.png', width: 20, height: 20),
             const SizedBox(width: 10),
             const Flexible(
               child: Text(
@@ -710,8 +725,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontFamily: 'Manrope',
-                  fontWeight: FontWeight.w600,
-                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                  color: _ink,
                 ),
               ),
             ),
@@ -722,73 +738,104 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   }
 
   Widget _buildTermsText() {
-    return RichText(
-      textAlign: TextAlign.center,
-      text: const TextSpan(
-        style: TextStyle(
-          fontFamily: 'Manrope',
-          fontWeight: FontWeight.w400,
-          fontSize: 12,
-          height: 19.5 / 12,
-          color: _textColor,
-        ),
-        children: [
-          TextSpan(text: 'By continuing, you agree to our '),
-          TextSpan(
-            text: 'Terms of Service',
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: _green,
+    return Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: RichText(
+          maxLines: 1,
+          textAlign: TextAlign.center,
+          text: TextSpan(
+            style: const TextStyle(
+              fontFamily: 'Manrope',
+              fontWeight: FontWeight.w400,
+              fontSize: 12,
+              height: 1.4,
+              color: _secondary,
             ),
-          ),
-          TextSpan(text: ' and '),
-          TextSpan(
-            text: 'Privacy Policy',
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: _green,
-            ),
-          ),
-          TextSpan(text: '.'),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFooter() {
-    return RichText(
-      textAlign: TextAlign.center,
-      text: TextSpan(
-        style: const TextStyle(
-          fontFamily: 'Manrope',
-          fontWeight: FontWeight.w400,
-          fontSize: 13,
-          color: _textColor,
-        ),
-        children: [
-          TextSpan(
-            text: _isSignUp
-                ? 'Already have an account? '
-                : 'New to Tenant Trail? ',
-          ),
-          WidgetSpan(
-            alignment: PlaceholderAlignment.middle,
-            child: GestureDetector(
-              onTap: () => _switchMode(!_isSignUp),
-              child: Text(
-                _isSignUp ? 'Log in.' : 'Sign up.',
+            children: [
+              const TextSpan(text: 'By continuing, you agree to our '),
+              TextSpan(
+                text: 'Terms of Service',
+                recognizer: _termsRecognizer,
                 style: const TextStyle(
-                  fontFamily: 'Manrope',
                   fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                  color: _green,
+                  color: _forestMid,
                   decoration: TextDecoration.underline,
                 ),
               ),
-            ),
+              const TextSpan(text: ' and '),
+              TextSpan(
+                text: 'Privacy Policy',
+                recognizer: _privacyRecognizer,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: _forestMid,
+                  decoration: TextDecoration.underline,
+                ),
+              ),
+              const TextSpan(text: '.'),
+            ],
           ),
-        ],
+        ),
       ),
+    );
+  }
+}
+
+class _RouteCardEntrance extends StatefulWidget {
+  const _RouteCardEntrance({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_RouteCardEntrance> createState() => _RouteCardEntranceState();
+}
+
+class _RouteCardEntranceState extends State<_RouteCardEntrance> {
+  Animation<double>? _parentAnimation;
+  CurvedAnimation? _curvedAnimation;
+  Animation<Offset>? _slideAnimation;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final routeAnimation = ModalRoute.of(context)?.animation;
+    if (routeAnimation != _parentAnimation) {
+      _curvedAnimation?.dispose();
+      _parentAnimation = routeAnimation;
+      if (routeAnimation != null) {
+        _curvedAnimation = CurvedAnimation(
+          parent: routeAnimation,
+          curve: const Interval(0.22, 1.0, curve: Curves.easeOutCubic),
+          reverseCurve: Curves.easeInCubic,
+        );
+        _slideAnimation = Tween<Offset>(
+          begin: const Offset(0, 0.06),
+          end: Offset.zero,
+        ).animate(_curvedAnimation!);
+      } else {
+        _curvedAnimation = null;
+        _slideAnimation = null;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _curvedAnimation?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fade = _curvedAnimation;
+    final slide = _slideAnimation;
+    if (fade == null || slide == null) {
+      return widget.child;
+    }
+    return FadeTransition(
+      opacity: fade,
+      child: SlideTransition(position: slide, child: widget.child),
     );
   }
 }

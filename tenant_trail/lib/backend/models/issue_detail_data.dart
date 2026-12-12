@@ -4,8 +4,6 @@ import 'issue_note.dart';
 import 'issue_photo.dart';
 import 'issue_schedule.dart';
 
-/// Everything the Issue Details screen needs, loaded in one call.
-/// Photos live on [issue] (`issue.photos`, with signed URLs when requested).
 class IssueDetailData {
   IssueDetailData({
     required this.issue,
@@ -17,10 +15,8 @@ class IssueDetailData {
 
   final Issue issue;
 
-  /// Oldest first.
   final List<IssueEvent> events;
 
-  /// Oldest first.
   final List<IssueNote> notes;
   final IssueSchedule? schedule;
 

@@ -1,10 +1,14 @@
 import '../models/profile_models.dart';
 import '../models/user_profile.dart';
 
-abstract class ProfileRepository {
+abstract interface class ProfileRepository {
   Future<UserProfile?> getCurrentProfile();
 
-  Future<UserProfile> updateProfile({String? fullName, String? bio});
+  Future<UserProfile> updateProfile({
+    String? fullName,
+    String? bio,
+    String? avatarUrl,
+  });
 
   Future<NotificationPrefs> getNotificationPrefs();
 
@@ -19,7 +23,6 @@ abstract class ProfileRepository {
     String? nickname,
   });
 
-  /// Removes the active tenant from the unit if occupied, or deletes the vacant unit.
   Future<void> removeTenantOrUnit(String unitId);
 
   Future<TenantUnitDetails?> getTenantUnitDetails();

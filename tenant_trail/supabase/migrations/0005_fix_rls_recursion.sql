@@ -1,10 +1,4 @@
--- 0005: Fix RLS infinite recursion (42P17) between units, unit_members, and profiles.
--- Moves cross-table checks into SECURITY DEFINER helper functions and recreates
--- only the affected policies while preserving identical access rules.
-
--- ============================================================================
--- 1. SECURITY DEFINER Helper Functions
--- ============================================================================
+-- SECURITY DEFINER Helper Functions
 
 create or replace function public.user_is_active_tenant_of_unit(target_unit_id uuid)
 returns boolean
@@ -73,9 +67,7 @@ grant execute on function public.user_is_landlord_of_unit(uuid) to authenticated
 grant execute on function public.user_shares_active_unit_with(uuid) to authenticated;
 grant execute on function public.user_is_landlord() to authenticated;
 
--- ============================================================================
--- 2. Recreate Affected Policies Without Cross-Table RLS Cycles
--- ============================================================================
+-- Recreate Affected Policies Without Cross-Table RLS Cycles
 
 drop policy if exists "units_select_landlord_or_active_tenant" on public.units;
 create policy "units_select_landlord_or_active_tenant"
@@ -123,8 +115,6 @@ create policy "profiles_select_self_or_unit_counterparty"
     or public.user_shares_active_unit_with(id)
   );
 
-
--- Only signed-in users may call the helper functions (not anon)
 revoke execute on function public.user_is_active_tenant_of_unit(uuid) from public, anon;
 revoke execute on function public.user_is_landlord_of_unit(uuid) from public, anon;
 revoke execute on function public.user_shares_active_unit_with(uuid) from public, anon;

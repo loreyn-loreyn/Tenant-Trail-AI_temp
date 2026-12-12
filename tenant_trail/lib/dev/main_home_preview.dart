@@ -16,9 +16,7 @@ class HomePreview extends StatelessWidget {
       title: 'Tenant Trail',
       theme: ThemeData(
         fontFamily: 'Manrope',
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF236138),
-        ),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF236138)),
       ),
       home: const TenantHomeScreen(),
     );

@@ -1,20 +1,17 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../backend/models/enums.dart';
 import '../../backend/models/issue.dart';
 import '../../core/theme/timeline_colors.dart';
 import 'models/timeline_role.dart';
 import 'state/timeline_controller.dart';
-import 'widgets/status_filter_button.dart';
-import 'widgets/timeline_background.dart';
 import 'widgets/timeline_list.dart';
 
-/// Tenant's Timeline: only the issues of the tenant's own unit. The
-/// repository already limits the list to that unit.
 class TenantTimelineScreen extends ConsumerStatefulWidget {
   const TenantTimelineScreen({super.key, this.onIssueTap});
 
-  /// Called when a card is tapped.
   final ValueChanged<Issue>? onIssueTap;
 
   @override
@@ -23,6 +20,15 @@ class TenantTimelineScreen extends ConsumerStatefulWidget {
 }
 
 class _TenantTimelineScreenState extends ConsumerState<TenantTimelineScreen> {
+  static const _filters = <IssueStatus?>[
+    null,
+    IssueStatus.reported,
+    IssueStatus.acknowledged,
+    IssueStatus.scheduled,
+    IssueStatus.inProgress,
+    IssueStatus.resolved,
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -36,50 +42,114 @@ class _TenantTimelineScreenState extends ConsumerState<TenantTimelineScreen> {
     final state = ref.watch(timelineControllerProvider);
     final controller = ref.read(timelineControllerProvider.notifier);
 
-    return Scaffold(
-      backgroundColor: TimelineColors.background,
-      body: TimelineBackground(
-        child: SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 12, 12),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: TimelineColors.primaryDark,
+        body: Column(
+          children: [
+            const SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(20, 14, 20, 18),
                 child: Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Activity Timeline',
                         style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w600,
-                          color: TimelineColors.neutral,
+                          fontSize: 25,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
+                          color: Colors.white,
                         ),
                       ),
-                    ),
-                    StatusFilterButton(
-                      selected: state.status,
-                      onChanged: (v) => controller.setStatus(v),
                     ),
                   ],
                 ),
               ),
-              Expanded(
-                child: TimelineList(
-                  issues: state.issues,
-                  role: TimelineRole.tenant,
-                  isLoading: state.isLoading,
-                  isLoadingMore: state.isLoadingMore,
-                  hasMore: state.hasMore,
-                  errorMessage: state.errorMessage,
-                  onRetry: controller.refresh,
-                  onRefresh: controller.refresh,
-                  onLoadMore: controller.loadMore,
-                  onIssueTap: widget.onIssueTap,
+            ),
+            Expanded(
+              child: Container(
+                width: double.infinity,
+                decoration: const BoxDecoration(
+                  color: TimelineColors.background,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                ),
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(28),
+                  ),
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        height: 62,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
+                          itemCount: _filters.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 8),
+                          itemBuilder: (_, index) {
+                            final status = _filters[index];
+                            final selected = state.status == status;
+                            return GestureDetector(
+                              onTap: () => controller.setStatus(status),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 8,
+                                ),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: selected
+                                      ? TimelineColors.primaryDark
+                                      : TimelineColors.card,
+                                  borderRadius: BorderRadius.circular(99),
+                                  border: Border.all(
+                                    color: selected
+                                        ? TimelineColors.primaryDark
+                                        : TimelineColors.line,
+                                  ),
+                                ),
+                                child: Text(
+                                  status == null ? 'All' : status.label,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: selected
+                                        ? FontWeight.w700
+                                        : FontWeight.w600,
+                                    color: selected
+                                        ? Colors.white
+                                        : TimelineColors.secondary,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Expanded(
+                        child: TimelineList(
+                          issues: state.issues,
+                          role: TimelineRole.tenant,
+                          isLoading: state.isLoading,
+                          isLoadingMore: state.isLoadingMore,
+                          hasMore: state.hasMore,
+                          errorMessage: state.errorMessage,
+                          onRetry: controller.refresh,
+                          onRefresh: controller.refresh,
+                          onLoadMore: controller.loadMore,
+                          onIssueTap: widget.onIssueTap,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

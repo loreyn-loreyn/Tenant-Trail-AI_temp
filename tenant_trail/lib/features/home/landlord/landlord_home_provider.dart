@@ -9,6 +9,8 @@ import '../../../backend/providers.dart';
 class LandlordHomeData {
   const LandlordHomeData({
     required this.landlordName,
+    required this.landlordFullName,
+    this.landlordAvatarUrl,
     required this.units,
     required this.openIssues,
     required this.openIssuesByUnit,
@@ -18,6 +20,8 @@ class LandlordHomeData {
   });
 
   final String landlordName;
+  final String landlordFullName;
+  final String? landlordAvatarUrl;
   final List<Unit> units;
   final int openIssues;
   final Map<String, int> openIssuesByUnit;
@@ -53,6 +57,8 @@ final landlordHomeProvider = FutureProvider.autoDispose<LandlordHomeData>((
   if (units.isEmpty) {
     return LandlordHomeData(
       landlordName: landlordName,
+      landlordFullName: fullName.isEmpty ? 'Landlord' : fullName,
+      landlordAvatarUrl: profile.avatarUrl,
       units: const [],
       openIssues: 0,
       openIssuesByUnit: const {},
@@ -60,8 +66,7 @@ final landlordHomeProvider = FutureProvider.autoDispose<LandlordHomeData>((
     );
   }
 
-  final managedUnits =
-      await profileRepository.listLandlordManagedUnits();
+  final managedUnits = await profileRepository.listLandlordManagedUnits();
 
   final managedUnitsById = <String, LandlordManagedUnit>{
     for (final item in managedUnits) item.unit.id: item,
@@ -73,7 +78,6 @@ final landlordHomeProvider = FutureProvider.autoDispose<LandlordHomeData>((
   const pageSize = 20;
   var page = 0;
 
-  // Retrieve all pages to avoid incomplete issue counts.
   while (true) {
     final batch = await issueRepository.listTimelineIssues(
       page: page,
@@ -93,9 +97,7 @@ final landlordHomeProvider = FutureProvider.autoDispose<LandlordHomeData>((
 
   final issues = issuesById.values.toList();
 
-  final openIssuesByUnit = <String, int>{
-    for (final unit in units) unit.id: 0,
-  };
+  final openIssuesByUnit = <String, int>{for (final unit in units) unit.id: 0};
 
   var openIssues = 0;
 
@@ -114,18 +116,18 @@ final landlordHomeProvider = FutureProvider.autoDispose<LandlordHomeData>((
     }
   }
 
-  // Only newly reported issues require approval.
   final pendingRequests = issues
       .where((issue) => issue.status == IssueStatus.reported)
       .toList();
 
-  // Display the newest requests first.
   pendingRequests.sort((a, b) => b.createdAt.compareTo(a.createdAt));
   final resolved = issues.where((issue) => issue.status == IssueStatus.resolved).toList()
     ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
   return LandlordHomeData(
     landlordName: landlordName,
+    landlordFullName: fullName.isEmpty ? 'Landlord' : fullName,
+    landlordAvatarUrl: profile.avatarUrl,
     units: units,
     openIssues: openIssues,
     openIssuesByUnit: openIssuesByUnit,

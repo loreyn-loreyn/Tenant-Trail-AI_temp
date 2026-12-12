@@ -1,6 +1,5 @@
 import 'enums.dart';
 
-/// One note on an issue (table `issue_notes`).
 class IssueNote {
   const IssueNote({
     required this.id,
@@ -18,7 +17,6 @@ class IssueNote {
   final String body;
   final DateTime createdAt;
 
-  /// Filled from the joined profile.
   final String? authorName;
   final UserRole? authorRole;
 

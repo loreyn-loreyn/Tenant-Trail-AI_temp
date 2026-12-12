@@ -14,12 +14,39 @@ class SupabaseAuthRepository implements AuthRepository {
     this._client, {
     this.googleWebClientId = '',
     this.googleIosClientId = '',
-  });
+  }) {
+    _authSubscription = _client.auth.onAuthStateChange.listen((data) {
+      if (data.event == AuthChangeEvent.passwordRecovery) {
+        _setPasswordRecoveryPending(true);
+      } else if (data.event == AuthChangeEvent.signedOut ||
+          data.event == AuthChangeEvent.userUpdated) {
+        _setPasswordRecoveryPending(false);
+      }
+    });
+  }
 
   final SupabaseClient _client;
   final String googleWebClientId;
   final String googleIosClientId;
   Future<void>? _googleInitFuture;
+  StreamSubscription<AuthState>? _authSubscription;
+  final StreamController<bool> _recoveryController =
+      StreamController<bool>.broadcast();
+  bool _isPasswordRecoveryPending = false;
+
+  void _setPasswordRecoveryPending(bool pending) {
+    if (_isPasswordRecoveryPending == pending) return;
+    _isPasswordRecoveryPending = pending;
+    if (!_recoveryController.isClosed) {
+      _recoveryController.add(pending);
+    }
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    _recoveryController.close();
+  }
 
   @override
   String? get currentUserId => _client.auth.currentUser?.id;
@@ -29,6 +56,17 @@ class SupabaseAuthRepository implements AuthRepository {
     return _client.auth.onAuthStateChange.map(
       (event) => event.session?.user.id,
     );
+  }
+
+  @override
+  bool get isPasswordRecoveryPending => _isPasswordRecoveryPending;
+
+  @override
+  Stream<bool> passwordRecoveryChanges() => _recoveryController.stream;
+
+  @override
+  void clearPasswordRecovery() {
+    _setPasswordRecoveryPending(false);
   }
 
   @override
@@ -154,6 +192,7 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<void> signOut() async {
     try {
+      _setPasswordRecoveryPending(false);
       await _client.auth.signOut();
       if (_googleInitFuture != null) {
         try {
@@ -168,7 +207,26 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<void> resetPassword(String email) async {
     try {
-      await _client.auth.resetPasswordForEmail(email.trim().toLowerCase());
+      await _client.auth.resetPasswordForEmail(
+        email.trim().toLowerCase(),
+        redirectTo: AuthRepository.passwordResetRedirectUrl,
+      );
+    } catch (error) {
+      _rethrowFriendlyError(error);
+    }
+  }
+
+  @override
+  Future<void> updatePassword(String newPassword) async {
+    if (newPassword.length < 6) {
+      throw const BackendException(
+        'Password must be at least 6 characters long.',
+      );
+    }
+
+    try {
+      await _client.auth.updateUser(UserAttributes(password: newPassword));
+      _setPasswordRecoveryPending(false);
     } catch (error) {
       _rethrowFriendlyError(error);
     }
@@ -268,13 +326,25 @@ class SupabaseAuthRepository implements AuthRepository {
       throw error;
     }
     if (error is GoogleSignInException) {
-      if (error.code == GoogleSignInExceptionCode.canceled) {
+      final description = (error.description ?? '').trim();
+      final lowerDesc = description.toLowerCase();
+      final isConfigOrAuthError =
+          lowerDesc.contains('developer') ||
+          lowerDesc.contains('config') ||
+          lowerDesc.contains('reauth') ||
+          lowerDesc.contains('token') ||
+          lowerDesc.contains('sha') ||
+          lowerDesc.contains('client') ||
+          lowerDesc.contains('16:') ||
+          lowerDesc.contains('10:');
+
+      if (error.code == GoogleSignInExceptionCode.canceled &&
+          !isConfigOrAuthError) {
         throw const BackendException(
           'Google sign-in was cancelled.',
           code: 'GOOGLE_SIGN_IN_CANCELLED',
         );
       }
-      final description = error.description ?? '';
       if (_isNetworkErrorMessage(description)) {
         throw const BackendException(
           'No internet connection. Please check your network and try again.',
@@ -283,8 +353,8 @@ class SupabaseAuthRepository implements AuthRepository {
       }
       throw BackendException(
         description.isNotEmpty
-            ? description
-            : 'Google sign-in failed. Please try again.',
+            ? 'Google sign-in error: $description'
+            : 'Google sign-in failed (${error.code.name}). Check Google Cloud SHA-1 and Supabase Google provider settings.',
       );
     }
     if (error is SocketException ||
@@ -349,6 +419,19 @@ class SupabaseAuthRepository implements AuthRepository {
     }
     if (lower.contains('password should be at least')) {
       return 'Password must be at least 6 characters long.';
+    }
+    if (lower.contains('different from the old password') ||
+        lower.contains('same password')) {
+      return 'New password must be different from your current password.';
+    }
+    if (lower.contains('rate limit') || lower.contains('too many requests')) {
+      return 'Too many requests. Please wait a minute and try again.';
+    }
+    if (lower.contains('nonce')) {
+      return 'Google Sign-In nonce check failed. Enable "Skip nonce checks" under Supabase Authentication -> Providers -> Google.';
+    }
+    if (lower.contains('audience')) {
+      return 'Google Client ID mismatch. Verify GOOGLE_WEB_CLIENT_ID matches the Web Client ID in Supabase Google provider.';
     }
     return raw;
   }

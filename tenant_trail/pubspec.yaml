@@ -41,6 +41,8 @@ dependencies:
   flutter_riverpod: ^3.5.0
   flutter_image_compress: ^2.5.1
   google_sign_in: ^7.2.0
+  pdf: ^3.13.1
+  printing: ^5.15.1
 
 dev_dependencies:
   flutter_test:
@@ -63,21 +65,21 @@ flutter_launcher_icons:
   android: true
   ios: false
   image_path: "assets/images/app_icon.png"
-  adaptive_icon_background: "#056062"
+  adaptive_icon_background: "#F6F5F0"
   adaptive_icon_foreground: "assets/images/app_icon.png"
   adaptive_icon_foreground_inset: 24
 
 flutter_native_splash:
-  color: "#056062"
+  color: "#F6F5F0"
   image: assets/images/app_icon.png
   android: true
   ios: false
   web: false
 
   android_12:
-    color: "#056062"
+    color: "#F6F5F0"
     image: assets/images/app_icon.png
-    icon_background_color: "#056062"
+    icon_background_color: "#F6F5F0"
 
 # The following section is specific to Flutter packages.
 flutter:

@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../models/trail_step.dart';
 import '../../../core/theme/issue_details_colors.dart';
 
-/// Vertical trail of steps (check = done, ring = current, grey = pending).
 class StatusTrail extends StatelessWidget {
   const StatusTrail({super.key, required this.steps});
 
@@ -28,27 +28,33 @@ class _TrailRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pending = step.state == TrailState.pending;
+    final current = step.state == TrailState.current;
 
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            width: 28,
+            width: 30,
             child: Column(
               children: [
                 _node(),
                 if (!isLast)
                   Expanded(
-                    child: Container(width: 2, color: DetailColors.line),
+                    child: Container(
+                      width: 2,
+                      color: step.state == TrailState.done
+                          ? DetailColors.primary.withValues(alpha: 0.35)
+                          : DetailColors.line,
+                    ),
                   ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
           Expanded(
             child: Padding(
-              padding: EdgeInsets.only(bottom: isLast ? 0 : 18),
+              padding: EdgeInsets.only(bottom: isLast ? 0 : 22),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -58,11 +64,14 @@ class _TrailRow extends StatelessWidget {
                         child: Text(
                           step.title,
                           style: TextStyle(
-                            fontSize: 14,
+                            fontSize: 16,
+                            height: 1.3,
                             fontWeight: FontWeight.w700,
-                            color: pending
-                                ? DetailColors.tertiary
-                                : DetailColors.neutral,
+                            color: current
+                                ? DetailColors.primary
+                                : (pending
+                                      ? DetailColors.tertiary
+                                      : DetailColors.neutral),
                           ),
                         ),
                       ),
@@ -72,21 +81,23 @@ class _TrailRow extends StatelessWidget {
                       ],
                     ],
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 4),
                   Text(
                     step.subtitle,
                     style: const TextStyle(
-                      fontSize: 11,
-                      color: DetailColors.tertiary,
+                      fontSize: 14,
+                      height: 1.4,
+                      color: DetailColors.secondary,
                     ),
                   ),
                   if (step.note != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 2),
+                      padding: const EdgeInsets.only(top: 4),
                       child: Text(
                         step.note!,
                         style: const TextStyle(
-                          fontSize: 11,
+                          fontSize: 14,
+                          height: 1.4,
                           fontWeight: FontWeight.w600,
                           color: DetailColors.primary,
                         ),
@@ -105,18 +116,18 @@ class _TrailRow extends StatelessWidget {
     switch (step.state) {
       case TrailState.done:
         return Container(
-          width: 22,
-          height: 22,
+          width: 26,
+          height: 26,
           decoration: const BoxDecoration(
             color: DetailColors.resolved,
             shape: BoxShape.circle,
           ),
-          child: const Icon(Icons.check, size: 14, color: Colors.white),
+          child: const Icon(Icons.check_rounded, size: 16, color: Colors.white),
         );
       case TrailState.current:
         return Container(
-          width: 22,
-          height: 22,
+          width: 26,
+          height: 26,
           decoration: BoxDecoration(
             color: Colors.white,
             shape: BoxShape.circle,
@@ -124,8 +135,8 @@ class _TrailRow extends StatelessWidget {
           ),
           child: Center(
             child: Container(
-              width: 8,
-              height: 8,
+              width: 9,
+              height: 9,
               decoration: const BoxDecoration(
                 color: DetailColors.resolved,
                 shape: BoxShape.circle,
@@ -135,8 +146,8 @@ class _TrailRow extends StatelessWidget {
         );
       case TrailState.pending:
         return Container(
-          width: 22,
-          height: 22,
+          width: 26,
+          height: 26,
           decoration: BoxDecoration(
             color: Colors.white,
             shape: BoxShape.circle,
@@ -144,8 +155,8 @@ class _TrailRow extends StatelessWidget {
           ),
           child: Center(
             child: Container(
-              width: 8,
-              height: 8,
+              width: 9,
+              height: 9,
               decoration: const BoxDecoration(
                 color: DetailColors.line,
                 shape: BoxShape.circle,
@@ -172,7 +183,11 @@ class _Badge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.edit_outlined, size: 10, color: DetailColors.primary),
+          const Icon(
+            Icons.edit_outlined,
+            size: 10,
+            color: DetailColors.primary,
+          ),
           const SizedBox(width: 3),
           Text(
             text,

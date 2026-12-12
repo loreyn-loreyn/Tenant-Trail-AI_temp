@@ -1,6 +1,6 @@
 {
-    "name": "tenant_trail",
-    "short_name": "tenant_trail",
+    "name": "Tenant Trail",
+    "short_name": "Tenant Trail",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

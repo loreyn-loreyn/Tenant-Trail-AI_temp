@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../backend/models/backend_exception.dart';
@@ -19,10 +19,13 @@ class ChooseRoleScreen extends ConsumerStatefulWidget {
 }
 
 class _ChooseRoleScreenState extends ConsumerState<ChooseRoleScreen> {
-  static const Color _background = Color(0xFFA9D7BE);
-  static const Color _green = Color(0xFF3D7A4F);
-  static const Color _darkGreen = Color(0xFF236138);
-  static const Color _subtitleColor = Color(0xFF475569);
+  static const Color _forestDark = Color(0xFF163B26);
+  static const Color _forestMid = Color(0xFF1F5634);
+  static const Color _forestSoft = Color(0xFFEAF3EC);
+  static const Color _paper = Color(0xFFF6F5F0);
+  static const Color _ink = Color(0xFF18221C);
+  static const Color _secondary = Color(0xFF4E5D53);
+  static const Color _line = Color(0xFFE2DFD5);
 
   bool _isSaving = false;
 
@@ -32,25 +35,23 @@ class _ChooseRoleScreenState extends ConsumerState<ChooseRoleScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: const Color(0xFFF1F7F2),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-        ),
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Text(
           'Continue as ${role.label}?',
           style: const TextStyle(
             fontFamily: 'Manrope',
             fontWeight: FontWeight.w800,
             fontSize: 20,
-            color: _darkGreen,
+            color: _ink,
           ),
         ),
         content: const Text(
           'Your account role is permanent and cannot be changed later.',
           style: TextStyle(
             fontFamily: 'Manrope',
-            fontSize: 14,
-            color: _subtitleColor,
+            fontSize: 15,
+            color: _secondary,
             height: 1.5,
           ),
         ),
@@ -62,18 +63,26 @@ class _ChooseRoleScreenState extends ConsumerState<ChooseRoleScreen> {
               style: TextStyle(
                 fontFamily: 'Manrope',
                 fontWeight: FontWeight.w600,
-                color: _subtitleColor,
+                fontSize: 15,
+                color: _secondary,
               ),
             ),
           ),
-          TextButton(
+          FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: _forestDark,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
             child: Text(
               'Confirm ${role.label}',
               style: const TextStyle(
                 fontFamily: 'Manrope',
                 fontWeight: FontWeight.w700,
-                color: _green,
+                fontSize: 15,
               ),
             ),
           ),
@@ -93,15 +102,11 @@ class _ChooseRoleScreenState extends ConsumerState<ChooseRoleScreen> {
       final Widget nextScreen = role == UserRole.landlord
           ? const LandlordSignupScreen()
           : const TenantSignupScreen();
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => nextScreen),
-      );
+      Navigator.push(context, MaterialPageRoute(builder: (_) => nextScreen));
     } on BackendException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -122,241 +127,257 @@ class _ChooseRoleScreenState extends ConsumerState<ChooseRoleScreen> {
     if (!mounted) return;
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(
-        builder: (context) => const AuthScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const AuthScreen()),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _background,
-      body: SafeArea(
-        child: Stack(
-          children: [
-            LayoutBuilder(
-              builder: (context, constraints) {
-                return SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight - 44,
-                    ),
+      backgroundColor: _forestDark,
+      body: Stack(
+        children: [
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [_forestDark, _forestMid],
+                stops: [0.0, 0.42],
+              ),
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 24, 26),
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildBackButton(),
-                            const SizedBox(height: 36),
-                            _buildHeading(),
-                            const SizedBox(height: 36),
-                            _buildRoleCard(
-                              title: 'Landlord',
-                              description: 'Create a unit and invite your tenant',
-                              imagePath:
-                                  'assets/images/c_role_landlord_icon.png',
-                              onTap: () => _selectRole(UserRole.landlord),
-                            ),
-                            const SizedBox(height: 16),
-                            _buildRoleCard(
-                              title: 'Tenant',
-                              description: 'Join a unit using an invite code',
-                              imagePath: 'assets/images/c_role_tenant_icon.png',
-                              onTap: () => _selectRole(UserRole.tenant),
-                            ),
-                            const SizedBox(height: 24),
-                          ],
+                        IconButton(
+                          onPressed: _handleBack,
+                          icon: const Icon(
+                            Icons.arrow_back_rounded,
+                            color: Colors.white,
+                            size: 24,
+                          ),
                         ),
-                        const Center(
-                          child: AuthProgressTrail(currentStep: 2),
+                        const SizedBox(height: 10),
+                        Padding(
+                          padding: const EdgeInsets.only(left: 12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Choose your role',
+                                style: TextStyle(
+                                  fontFamily: 'Manrope',
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 28,
+                                  height: 1.15,
+                                  letterSpacing: -0.5,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                "Select how you'll be using Tenant Trail.",
+                                style: TextStyle(
+                                  fontFamily: 'Manrope',
+                                  fontWeight: FontWeight.w500,
+                                  fontSize: 15,
+                                  height: 1.4,
+                                  color: Colors.white.withValues(alpha: 0.78),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
                   ),
-                );
-              },
-            ),
-            if (_isSaving)
-              Positioned.fill(
-                child: ColoredBox(
-                  color: Colors.black.withValues(alpha: 0.15),
-                  child: const Center(
-                    child: CircularProgressIndicator(color: _darkGreen),
+                  Expanded(
+                    child: Container(
+                      width: double.infinity,
+                      decoration: const BoxDecoration(
+                        color: _paper,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(32),
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          Expanded(
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.fromLTRB(22, 24, 22, 16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _buildRoleCard(
+                                    title: 'Landlord',
+                                    description:
+                                        'Manage rental units and coordinate repairs with your tenants.',
+                                    highlights: const [
+                                      'Create units & send 6-digit invite codes',
+                                      'Schedule, track & resolve repair reports',
+                                    ],
+                                    icon: Icons.apartment_rounded,
+                                    onTap: () => _selectRole(UserRole.landlord),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  _buildRoleCard(
+                                    title: 'Tenant',
+                                    description:
+                                        'Document maintenance concerns and track every repair update.',
+                                    highlights: const [
+                                      'Join your unit with an invite code',
+                                      'Report issues with photos & schedules',
+                                    ],
+                                    icon: Icons.vpn_key_rounded,
+                                    onTap: () => _selectRole(UserRole.tenant),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SafeArea(
+                            top: false,
+                            child: Padding(
+                              padding: EdgeInsets.fromLTRB(24, 10, 24, 24),
+                              child: Center(
+                                child: AuthProgressTrail(currentStep: 2),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
+                ],
+              ),
+            ),
+          ),
+          if (_isSaving)
+            Positioned.fill(
+              child: ColoredBox(
+                color: Colors.black.withValues(alpha: 0.2),
+                child: const Center(
+                  child: CircularProgressIndicator(color: _forestDark),
                 ),
               ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBackButton() {
-    return GestureDetector(
-      onTap: _handleBack,
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.6),
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: _darkGreen.withValues(alpha: 0.08),
-              blurRadius: 12,
             ),
-          ],
-        ),
-        alignment: Alignment.center,
-        child: const Icon(
-          Icons.chevron_left,
-          size: 24,
-          color: _green,
-        ),
+        ],
       ),
-    );
-  }
-
-  Widget _buildHeading() {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Choose your role',
-          style: TextStyle(
-            fontFamily: 'Manrope',
-            fontWeight: FontWeight.w800,
-            fontSize: 32,
-            height: 1.2,
-            color: _darkGreen,
-          ),
-        ),
-        SizedBox(height: 12),
-        Text(
-          "Select how you'll be using Tenant Trail",
-          style: TextStyle(
-            fontFamily: 'Manrope',
-            fontWeight: FontWeight.w400,
-            fontSize: 18,
-            color: _subtitleColor,
-          ),
-        ),
-      ],
     );
   }
 
   Widget _buildRoleCard({
     required String title,
     required String description,
-    required String imagePath,
+    required List<String> highlights,
+    required IconData icon,
     required VoidCallback onTap,
   }) {
-    return Center(
-      child: _RoleCard(
-        title: title,
-        description: description,
-        imagePath: imagePath,
-        onTap: onTap,
-      ),
-    );
-  }
-}
-
-class _RoleCard extends StatefulWidget {
-  final String title;
-  final String description;
-  final String imagePath;
-  final VoidCallback onTap;
-
-  const _RoleCard({
-    required this.title,
-    required this.description,
-    required this.imagePath,
-    required this.onTap,
-  });
-
-  @override
-  State<_RoleCard> createState() => _RoleCardState();
-}
-
-class _RoleCardState extends State<_RoleCard> {
-  bool _isPressed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _isPressed = true),
-      onTapUp: (_) => setState(() => _isPressed = false),
-      onTapCancel: () => setState(() => _isPressed = false),
-      onTap: widget.onTap,
-      child: AnimatedScale(
-        scale: _isPressed ? 0.98 : 1,
-        duration: const Duration(milliseconds: 140),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
-          width: 326,
-          constraints: const BoxConstraints(minHeight: 164),
-          padding: const EdgeInsets.all(24),
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(24),
+      child: InkWell(
+        onTap: _isSaving ? null : onTap,
+        borderRadius: BorderRadius.circular(24),
+        child: Container(
+          padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.4),
-            borderRadius: BorderRadius.circular(32),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.5),
-              width: 1,
-            ),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: _line, width: 1.2),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF236138).withValues(alpha: 0.08),
-                blurRadius: 24,
-                offset: const Offset(0, 8),
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF3D7A4F).withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                alignment: Alignment.center,
-                child: Image.asset(
-                  widget.imagePath,
-                  width: 32,
-                  height: 32,
-                  fit: BoxFit.contain,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      color: _forestSoft,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(icon, size: 26, color: _forestDark),
+                  ),
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: _paper,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: _line),
+                    ),
+                    child: const Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 17,
+                      color: _forestDark,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontFamily: 'Manrope',
+                  fontWeight: FontWeight.w800,
+                  fontSize: 21,
+                  letterSpacing: -0.3,
+                  color: _ink,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 4),
               Text(
-                widget.title,
-                textAlign: TextAlign.center,
+                description,
                 style: const TextStyle(
                   fontFamily: 'Manrope',
                   fontWeight: FontWeight.w500,
-                  fontSize: 16,
-                  color: Color(0xFF236138),
+                  fontSize: 14,
+                  height: 1.4,
+                  color: _secondary,
                 ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                widget.description,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontFamily: 'Manrope',
-                  fontWeight: FontWeight.w400,
-                  fontSize: 11,
-                  color: Color(0xFF404941),
+              const SizedBox(height: 14),
+              for (var i = 0; i < highlights.length; i++) ...[
+                if (i > 0) const SizedBox(height: 6),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.check_circle_rounded,
+                      size: 16,
+                      color: _forestMid,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        highlights[i],
+                        style: const TextStyle(
+                          fontFamily: 'Manrope',
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13.5,
+                          color: _ink,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
+              ],
             ],
           ),
         ),

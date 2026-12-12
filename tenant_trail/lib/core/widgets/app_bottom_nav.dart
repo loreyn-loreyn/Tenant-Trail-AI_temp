@@ -1,168 +1,299 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
-class AppBottomNav extends StatelessWidget {
+class AppBottomNav extends StatefulWidget {
   const AppBottomNav({
     super.key,
     required this.currentIndex,
     required this.onTabSelected,
-    required this.onLogIssuePressed,
+    this.onLogIssuePressed,
   });
 
-  /// 0 = Home, 1 = Timeline, 2 = Profile.
   final int currentIndex;
   final ValueChanged<int> onTabSelected;
-  final VoidCallback onLogIssuePressed;
 
-  static const Color _green = Color(0xFF236138);
-  static const Color _inactive = Color(0xFF87918C);
+  final VoidCallback? onLogIssuePressed;
+
+  static const Color _barColor = Color(0xFF163B26);
+
+  @override
+  State<AppBottomNav> createState() => _AppBottomNavState();
+}
+
+class _AppBottomNavState extends State<AppBottomNav>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late Animation<double> _posAnim;
+  int _prevIndex = 0;
+
+  static const _items = [
+    (
+      icon: Icons.home_rounded,
+      inactiveIcon: Icons.home_outlined,
+      label: 'Home',
+    ),
+    (
+      icon: Icons.schedule_rounded,
+      inactiveIcon: Icons.schedule_outlined,
+      label: 'Timeline',
+    ),
+    (
+      icon: Icons.person_rounded,
+      inactiveIcon: Icons.person_outline_rounded,
+      label: 'Profile',
+    ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _prevIndex = widget.currentIndex;
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 340),
+    );
+    _posAnim = AlwaysStoppedAnimation(widget.currentIndex.toDouble());
+  }
+
+  @override
+  void didUpdateWidget(covariant AppBottomNav oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentIndex != widget.currentIndex) {
+      _prevIndex = oldWidget.currentIndex;
+      _animateTo(widget.currentIndex.toDouble());
+    }
+  }
+
+  void _animateTo(double target) {
+    final start = _posAnim.value;
+    _posAnim = Tween<double>(
+      begin: start,
+      end: target,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+    _controller
+      ..reset()
+      ..forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    const double barHeight = 62;
+    const double bubbleSize = 54;
+    const double barTopOffset = 20;
+    const double totalHeight = barHeight + barTopOffset;
+    const double innerInset = 24;
+
     return SafeArea(
-      minimum: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      minimum: const EdgeInsets.fromLTRB(24, 0, 24, 12),
       child: SizedBox(
-        height: 84,
-        child: Stack(
-          alignment: Alignment.bottomCenter,
-          children: [
-            Container(
-              height: 66,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(34),
-                boxShadow: [
-                  BoxShadow(
-                    color: _green.withValues(alpha: 0.08),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _NavItem(
-                      icon: Icons.home_rounded,
-                      label: 'Home',
-                      selected: currentIndex == 0,
-                      onTap: () => onTabSelected(0),
+        height: totalHeight,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            final slotWidth = (width - innerInset * 2) / _items.length;
+
+            return AnimatedBuilder(
+              animation: _controller,
+              builder: (context, _) {
+                final pos = _posAnim.value;
+                final centerX = innerInset + slotWidth * (pos + 0.5);
+                final t = _controller.value;
+                final isAnimating = _controller.isAnimating;
+                final bubbleDip = isAnimating
+                    ? (1 - (2 * t - 1).abs()) * 10.0
+                    : 0.0;
+                final bubbleIcon = (!isAnimating || t >= 0.5)
+                    ? _items[widget.currentIndex].icon
+                    : _items[_prevIndex].icon;
+
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: barTopOffset,
+                      height: barHeight,
+                      child: CustomPaint(
+                        painter: _CurvedNavPainter(
+                          centerX: centerX,
+                          color: AppBottomNav._barColor,
+                        ),
+                      ),
                     ),
-                  ),
-                  Expanded(
-                    child: _NavItem(
-                      icon: Icons.access_time_rounded,
-                      label: 'Timeline',
-                      selected: currentIndex == 1,
-                      onTap: () => onTabSelected(1),
+                    Positioned(
+                      left: centerX - (bubbleSize / 2),
+                      top: bubbleDip,
+                      child: Container(
+                        width: bubbleSize,
+                        height: bubbleSize,
+                        decoration: BoxDecoration(
+                          color: AppBottomNav._barColor,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppBottomNav._barColor.withValues(
+                                alpha: 0.26,
+                              ),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Icon(bubbleIcon, color: Colors.white, size: 28),
+                      ),
                     ),
-                  ),
-                  const Expanded(child: SizedBox()), // room for Log Issue
-                  Expanded(
-                    child: _NavItem(
-                      icon: Icons.person_rounded,
-                      label: 'Profile',
-                      selected: currentIndex == 2,
-                      onTap: () => onTabSelected(2),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Positioned(
-              top: 0,
-              left: 10, // matches the bar's horizontal padding
-              right: 10,
-              child: Row(
-                children: [
-                  const Expanded(child: SizedBox()),
-                  const Expanded(child: SizedBox()),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: onLogIssuePressed,
-                      behavior: HitTestBehavior.opaque,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
+                    Positioned(
+                      left: innerInset,
+                      right: innerInset,
+                      top: barTopOffset,
+                      height: barHeight,
+                      child: Row(
                         children: [
-                          Container(
-                            width: 52,
-                            height: 52,
-                            decoration: BoxDecoration(
-                              color: _green,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 3),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: _green.withValues(alpha: 0.28),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 4),
+                          for (var i = 0; i < _items.length; i++)
+                            Expanded(
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => widget.onTabSelected(i),
+                                child: Semantics(
+                                  label: _items[i].label,
+                                  selected: i == widget.currentIndex,
+                                  child: Center(
+                                    child: Opacity(
+                                      opacity: i == widget.currentIndex
+                                          ? 0.0
+                                          : ((pos - i).abs() - 0.35).clamp(
+                                                  0.0,
+                                                  1.0,
+                                                ) *
+                                                0.85,
+                                      child: Icon(
+                                        _items[i].inactiveIcon,
+                                        color: Colors.white,
+                                        size: 27,
+                                      ),
+                                    ),
+                                  ),
                                 ),
-                              ],
+                              ),
                             ),
-                            child: const Icon(
-                              Icons.add_rounded,
-                              color: Colors.white,
-                              size: 28,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Log Issue',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: _green,
-                            ),
-                          ),
                         ],
                       ),
                     ),
-                  ),
-                  const Expanded(child: SizedBox()),
-                ],
-              ),
-            ),
-          ],
+                  ],
+                );
+              },
+            );
+          },
         ),
       ),
     );
   }
 }
 
-class _NavItem extends StatelessWidget {
-  const _NavItem({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
+class LogIssueFab extends StatelessWidget {
+  const LogIssueFab({super.key, required this.onPressed});
 
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback onPressed;
+
+  static const Color _accent = Color(0xFFB84A27);
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppBottomNav._green : AppBottomNav._inactive;
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 24, color: color),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              color: color,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Tooltip(
+        message: 'Log Issue',
+        child: Material(
+          color: _accent,
+          elevation: 6,
+          shadowColor: _accent.withValues(alpha: 0.35),
+          shape: const CircleBorder(),
+          child: InkWell(
+            onTap: onPressed,
+            customBorder: const CircleBorder(),
+            child: const SizedBox(
+              width: 62,
+              height: 62,
+              child: Icon(Icons.edit_outlined, color: Colors.white, size: 28),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
+}
+
+class _CurvedNavPainter extends CustomPainter {
+  const _CurvedNavPainter({required this.centerX, required this.color});
+
+  final double centerX;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const double cornerRadius = 24;
+    const double notchHalfWidth = 50;
+    const double notchDepth = 43;
+
+    final notchStart = (centerX - notchHalfWidth).clamp(
+      cornerRadius,
+      size.width - cornerRadius,
+    );
+    final notchEnd = (centerX + notchHalfWidth).clamp(
+      cornerRadius,
+      size.width - cornerRadius,
+    );
+    final leftSpan = centerX - notchStart;
+    final rightSpan = notchEnd - centerX;
+
+    final path = Path()
+      ..moveTo(0, cornerRadius)
+      ..quadraticBezierTo(0, 0, cornerRadius, 0)
+      ..lineTo(notchStart, 0)
+      ..cubicTo(
+        notchStart + leftSpan * 0.36,
+        0,
+        centerX - leftSpan * 0.62,
+        notchDepth,
+        centerX,
+        notchDepth,
+      )
+      ..cubicTo(
+        centerX + rightSpan * 0.62,
+        notchDepth,
+        notchEnd - rightSpan * 0.36,
+        0,
+        notchEnd,
+        0,
+      )
+      ..lineTo(size.width - cornerRadius, 0)
+      ..quadraticBezierTo(size.width, 0, size.width, cornerRadius)
+      ..lineTo(size.width, size.height - cornerRadius)
+      ..quadraticBezierTo(
+        size.width,
+        size.height,
+        size.width - cornerRadius,
+        size.height,
+      )
+      ..lineTo(cornerRadius, size.height)
+      ..quadraticBezierTo(0, size.height, 0, size.height - cornerRadius)
+      ..close();
+
+    canvas.drawShadow(path, color.withValues(alpha: 0.22), 10, false);
+
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _CurvedNavPainter oldDelegate) =>
+      oldDelegate.centerX != centerX || oldDelegate.color != color;
 }

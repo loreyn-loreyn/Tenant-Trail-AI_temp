@@ -1,11 +1,6 @@
--- Prerequisite schema for Auth, Profiles, Notification Settings, Units, Unit Members, and Invites.
--- Designed to run before 0001_log_issue_schema.sql and match the Tenant Trail backend specification.
-
 create extension if not exists pgcrypto;
 
--- ============================================================================
--- 1. Tables
--- ============================================================================
+-- Tables
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
@@ -67,9 +62,7 @@ create table if not exists public.invites (
 create index if not exists invites_unit_id_idx
   on public.invites (unit_id);
 
--- ============================================================================
--- 2. Triggers
--- ============================================================================
+-- Triggers
 
 create or replace function public.set_updated_at()
 returns trigger
@@ -96,7 +89,6 @@ create trigger units_set_updated_at
   before update on public.units
   for each row execute function public.set_updated_at();
 
--- Auto-create profile and notification_settings on auth.users signup.
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -125,7 +117,6 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
--- Lock profiles.role once it has been set.
 create or replace function public.prevent_profile_role_change()
 returns trigger
 language plpgsql
@@ -143,9 +134,7 @@ create trigger profiles_prevent_role_change
   before update on public.profiles
   for each row execute function public.prevent_profile_role_change();
 
--- ============================================================================
--- 3. Row Level Security (RLS)
--- ============================================================================
+-- Row Level Security (RLS)
 
 alter table public.profiles enable row level security;
 alter table public.notification_settings enable row level security;
@@ -153,7 +142,6 @@ alter table public.units enable row level security;
 alter table public.unit_members enable row level security;
 alter table public.invites enable row level security;
 
--- Profiles: users can view their own profile, and counterparties sharing a unit.
 drop policy if exists "profiles_select_self_or_unit_counterparty" on public.profiles;
 create policy "profiles_select_self_or_unit_counterparty"
   on public.profiles for select
@@ -176,7 +164,6 @@ create policy "profiles_update_own"
   using (id = auth.uid())
   with check (id = auth.uid());
 
--- Notification settings: users manage only their own row.
 drop policy if exists "notification_settings_select_own" on public.notification_settings;
 create policy "notification_settings_select_own"
   on public.notification_settings for select
@@ -190,7 +177,6 @@ create policy "notification_settings_update_own"
   using (user_id = auth.uid())
   with check (user_id = auth.uid());
 
--- Units: landlords manage their own units; active tenants can read their unit.
 drop policy if exists "units_select_landlord_or_active_tenant" on public.units;
 create policy "units_select_landlord_or_active_tenant"
   on public.units for select
@@ -230,9 +216,6 @@ create policy "units_delete_landlord"
   to authenticated
   using (landlord_id = auth.uid());
 
--- Unit members: tenants read own rows & can leave (set status = removed);
--- landlords read rows for their units & can remove tenants.
--- Inserts are performed exclusively by redeem_invite().
 drop policy if exists "unit_members_select_self_or_landlord" on public.unit_members;
 create policy "unit_members_select_self_or_landlord"
   on public.unit_members for select
@@ -258,7 +241,6 @@ create policy "unit_members_update_remove"
   )
   with check (status = 'removed');
 
--- Invites: landlords can read invites for their own units; tenants cannot read invites directly.
 drop policy if exists "invites_select_landlord" on public.invites;
 create policy "invites_select_landlord"
   on public.invites for select
@@ -270,9 +252,7 @@ create policy "invites_select_landlord"
     )
   );
 
--- ============================================================================
--- 4. Invite RPC Functions
--- ============================================================================
+-- Invite RPC Functions
 
 create or replace function public.generate_invite_code()
 returns text

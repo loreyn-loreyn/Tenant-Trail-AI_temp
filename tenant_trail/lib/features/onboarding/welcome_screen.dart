@@ -1,4 +1,5 @@
-import 'dart:async';
+﻿import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,12 +16,18 @@ class WelcomeScreen extends StatefulWidget {
 }
 
 class _WelcomeScreenState extends State<WelcomeScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   int currentPage = 0;
   int? _incomingPage;
   Timer? _autoSlideTimer;
 
   late final Ticker _ticker;
+  late final AnimationController _page4EntranceController;
+  late final Animation<double> _logoEntrance;
+  late final Animation<double> _titleEntrance;
+  late final Animation<double> _taglineEntrance;
+  late final Animation<double> _buttonEntrance;
+
   final FluidEdge _fluidEdge = FluidEdge();
   Duration _lastTickElapsed = Duration.zero;
   int _edgeFrameVersion = 0;
@@ -30,26 +37,67 @@ class _WelcomeScreenState extends State<WelcomeScreen>
   double _dragDistance = 0;
   double _dragOriginY = 0.5;
 
-  static const int _pageCount = 3;
+  static const int _featurePageCount = 3;
+  static const int _pageCount = _featurePageCount + 1;
   static const Duration _slideDuration = Duration(seconds: 7);
+  static const Duration _page4EntranceDuration = Duration(milliseconds: 900);
   static const double _footerReservedHeight = 116;
 
-  static const List<Color> _pageBackgroundColors = [
-    Color(0xFFA9D7BE),
-    Color(0xFF6FB08B),
-    Color(0xFFA9D7BE),
+  static const List<Offset> _pageBackgroundScales = [
+    Offset(-1, -1),
+    Offset(1, 1),
+    Offset(1, -1),
+    Offset(1, 1),
   ];
 
-  static const List<Widget> _pages = [
-    _PlaceholderPage(),
-    _PlaceholderPage(),
-    _WelcomePage(),
+  static const List<Widget> _featurePages = [
+    _FeaturePage(
+      imageAsset: 'assets/images/PAGE 1 ICON.png',
+      heading: 'Your Home, All in One Place',
+      description:
+          'Keep your rental information organized and easily accessible. '
+          'Find your residence details whenever you need them.',
+    ),
+    _FeaturePage(
+      imageAsset: 'assets/images/PAGE 2 ICON.png',
+      heading: 'Report Issues, Track Progress',
+      description:
+          'Need a repair? Report maintenance concerns and follow their '
+          'progress from submission to resolution.',
+    ),
+    _FeaturePage(
+      imageAsset: 'assets/images/PAGE 3 ICON.png',
+      heading: 'Better Communication, Greater Transparency',
+      description:
+          'Stay connected with your landlord through shared records, clear '
+          'updates, and a more organized rental experience.',
+    ),
   ];
 
   @override
   void initState() {
     super.initState();
     _ticker = createTicker(_onTick);
+    _page4EntranceController = AnimationController(
+      vsync: this,
+      duration: _page4EntranceDuration,
+    );
+    _logoEntrance = CurvedAnimation(
+      parent: _page4EntranceController,
+      curve: const Interval(0.0, 0.56, curve: Curves.easeOutCubic),
+    );
+    _titleEntrance = CurvedAnimation(
+      parent: _page4EntranceController,
+      curve: const Interval(0.14, 0.68, curve: Curves.easeOutCubic),
+    );
+    _taglineEntrance = CurvedAnimation(
+      parent: _page4EntranceController,
+      curve: const Interval(0.26, 0.78, curve: Curves.easeOutCubic),
+    );
+    _buttonEntrance = CurvedAnimation(
+      parent: _page4EntranceController,
+      curve: const Interval(0.38, 1.0, curve: Curves.easeOutCubic),
+    );
     _startAutoSlide();
   }
 
@@ -87,6 +135,8 @@ class _WelcomeScreenState extends State<WelcomeScreen>
       });
       if (currentPage == _pageCount - 1) {
         _autoSlideTimer?.cancel();
+        _prewarmAuthAssets();
+        _page4EntranceController.forward(from: 0);
       } else {
         _startAutoSlide();
       }
@@ -194,10 +244,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     } else if (_dragDistance > 0 && currentPage > 0) {
       final target = currentPage - 1;
       if (_incomingPage != target || _fluidEdge.side != FluidEdgeSide.left) {
-        _fluidEdge.reset(
-          newSide: FluidEdgeSide.left,
-          newOriginY: _dragOriginY,
-        );
+        _fluidEdge.reset(newSide: FluidEdgeSide.left, newOriginY: _dragOriginY);
         _fluidEdge.isDragging = true;
         setState(() {
           _incomingPage = target;
@@ -257,24 +304,65 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     _ensureTickerRunning();
   }
 
+  void _prewarmAuthAssets() {
+    if (!mounted) return;
+    precacheImage(const AssetImage('assets/images/google_logo.png'), context);
+    precacheImage(const AssetImage('assets/images/app_icon.png'), context);
+  }
+
+  void _openAuthScreen() {
+    Navigator.push(context, _OnboardingToAuthRoute());
+  }
+
   @override
   void dispose() {
     _autoSlideTimer?.cancel();
     _ticker.dispose();
+    _page4EntranceController.dispose();
     super.dispose();
   }
 
-  Widget _buildPageLayer(int pageIndex) {
-    return ColoredBox(
-      color: _pageBackgroundColors[pageIndex],
-      child: SafeArea(
-        child: Column(
-          children: [
-            Expanded(child: _pages[pageIndex]),
-            const SizedBox(height: _footerReservedHeight),
-          ],
+  Widget _buildPageContent(int pageIndex, {required bool isIncoming}) {
+    if (pageIndex < _featurePageCount) {
+      return _featurePages[pageIndex];
+    }
+    if (isIncoming) {
+      return const SizedBox.shrink();
+    }
+    return _WelcomePage(
+      logoEntrance: _logoEntrance,
+      titleEntrance: _titleEntrance,
+      taglineEntrance: _taglineEntrance,
+    );
+  }
+
+  Widget _buildPageLayer(int pageIndex, {required bool isIncoming}) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Positioned.fill(
+          child: Transform.scale(
+            scaleX: _pageBackgroundScales[pageIndex].dx,
+            scaleY: _pageBackgroundScales[pageIndex].dy,
+            child: Image.asset(
+              'assets/images/onboarding_background.jpg',
+              fit: BoxFit.cover,
+              width: double.infinity,
+              height: double.infinity,
+            ),
+          ),
         ),
-      ),
+        SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: _buildPageContent(pageIndex, isIncoming: isIncoming),
+              ),
+              const SizedBox(height: _footerReservedHeight),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -283,12 +371,14 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     final bool swipeDisabled = currentPage == _pageCount - 1;
     final incoming = _incomingPage;
     final activeDotIndex =
-        incoming != null && _fluidEdge.averageAdvance >= 0.5
-            ? incoming
-            : currentPage;
+        incoming != null &&
+            incoming < _featurePageCount &&
+            _fluidEdge.averageAdvance >= 0.5
+        ? incoming
+        : math.min(currentPage, _featurePageCount - 1);
 
     return Scaffold(
-      backgroundColor: _pageBackgroundColors[currentPage],
+      backgroundColor: const Color(0xFFF6F5F0),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final screenWidth = constraints.maxWidth;
@@ -309,19 +399,20 @@ class _WelcomeScreenState extends State<WelcomeScreen>
             onHorizontalDragEnd: swipeDisabled
                 ? null
                 : (details) => _onHorizontalDragEnd(details, screenWidth),
-            onHorizontalDragCancel:
-                swipeDisabled ? null : _onHorizontalDragCancel,
+            onHorizontalDragCancel: swipeDisabled
+                ? null
+                : _onHorizontalDragCancel,
             child: Stack(
               fit: StackFit.expand,
               children: [
-                _buildPageLayer(currentPage),
+                _buildPageLayer(currentPage, isIncoming: false),
                 if (incoming != null)
                   ClipPath(
                     clipper: FluidEdgeClipper(
                       _fluidEdge,
                       repaintVersion: _edgeFrameVersion,
                     ),
-                    child: _buildPageLayer(incoming),
+                    child: _buildPageLayer(incoming, isIncoming: true),
                   ),
                 SafeArea(
                   child: Align(
@@ -330,12 +421,12 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                       padding: const EdgeInsets.fromLTRB(32, 12, 32, 40),
                       child: SizedBox(
                         height: 64,
-                        child: currentPage < _pageCount - 1
+                        child: currentPage < _featurePageCount
                             ? Center(
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: List.generate(
-                                    _pageCount,
+                                    _featurePageCount,
                                     (index) => Container(
                                       width: 8,
                                       height: 8,
@@ -345,16 +436,37 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                       decoration: BoxDecoration(
                                         shape: BoxShape.circle,
                                         color: activeDotIndex == index
-                                            ? const Color(0xFF236138)
+                                            ? const Color(0xFF163B26)
                                             : Colors.white.withValues(
-                                                alpha: 0.4,
+                                                alpha: 0.45,
                                               ),
                                       ),
                                     ),
                                   ),
                                 ),
                               )
-                            : const _GetStartedButton(),
+                            : AnimatedBuilder(
+                                animation: _buttonEntrance,
+                                builder: (context, child) {
+                                  final t = _buttonEntrance.value.clamp(
+                                    0.0,
+                                    1.0,
+                                  );
+                                  return Opacity(
+                                    opacity: t,
+                                    child: Transform.translate(
+                                      offset: Offset(0, 24 * (1 - t)),
+                                      child: IgnorePointer(
+                                        ignoring: t < 0.5,
+                                        child: child,
+                                      ),
+                                    ),
+                                  );
+                                },
+                                child: _GetStartedButton(
+                                  onPressed: _openAuthScreen,
+                                ),
+                              ),
                       ),
                     ),
                   ),
@@ -368,33 +480,158 @@ class _WelcomeScreenState extends State<WelcomeScreen>
   }
 }
 
-class _PlaceholderPage extends StatelessWidget {
-  const _PlaceholderPage();
+class _FeaturePage extends StatelessWidget {
+  const _FeaturePage({
+    required this.imageAsset,
+    required this.heading,
+    required this.description,
+  });
+
+  final String imageAsset;
+  final String heading;
+  final String description;
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Icon(Icons.image_outlined, size: 64, color: Color(0xFF236138)),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxHeight < 560;
+        final verticalPadding = compact ? 12.0 : 20.0;
+        final imageSize = math
+            .min(
+              320.0,
+              math.min(
+                constraints.maxWidth - 56,
+                constraints.maxHeight * (compact ? 0.38 : 0.46),
+              ),
+            )
+            .clamp(0.0, 320.0);
+
+        return SingleChildScrollView(
+          padding: EdgeInsets.symmetric(
+            horizontal: 28,
+            vertical: verticalPadding,
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: (constraints.maxHeight - verticalPadding * 2).clamp(
+                0.0,
+                double.infinity,
+              ),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Image.asset(
+                  imageAsset,
+                  width: imageSize,
+                  height: imageSize,
+                  fit: BoxFit.contain,
+                ),
+                SizedBox(height: compact ? 12 : 20),
+                Text(
+                  heading,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Manrope',
+                    fontWeight: FontWeight.w800,
+                    fontSize: compact ? 24 : 28,
+                    height: 1.2,
+                    letterSpacing: -0.4,
+                    color: const Color(0xFF163B26),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  description,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Manrope',
+                    fontWeight: FontWeight.w500,
+                    fontSize: compact ? 14.5 : 15.5,
+                    height: 1.55,
+                    color: const Color(0xFF4E5D53),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
 
 class _WelcomePage extends StatelessWidget {
-  const _WelcomePage();
+  const _WelcomePage({
+    required this.logoEntrance,
+    required this.titleEntrance,
+    required this.taglineEntrance,
+  });
+
+  final Animation<double> logoEntrance;
+  final Animation<double> titleEntrance;
+  final Animation<double> taglineEntrance;
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: const TenantTrailBranding(),
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact =
+            constraints.maxHeight < 460 || constraints.maxWidth < 340;
+        final logoSize = compact ? 104.0 : 120.0;
+        final titleSize = compact ? 28.0 : 34.0;
+        final taglineSize = compact ? 15.0 : 16.5;
+
+        return Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TenantTrailBranding(
+                  logoSize: logoSize,
+                  titleFontSize: titleSize,
+                  taglineFontSize: taglineSize,
+                  logoSpacing: compact ? 18 : 24,
+                  taglineSpacing: compact ? 8 : 10,
+                  enableHero: true,
+                  logoEntrance: logoEntrance,
+                  titleEntrance: titleEntrance,
+                  taglineEntrance: taglineEntrance,
+                ),
+                const ExcludeSemantics(
+                  child: IgnorePointer(
+                    child: SizedBox(
+                      width: 1,
+                      height: 1,
+                      child: Opacity(
+                        opacity: 0.004,
+                        child: Text(
+                          'Aa',
+                          style: TextStyle(
+                            fontFamily: 'Manrope',
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
 
 class _GetStartedButton extends StatefulWidget {
-  const _GetStartedButton();
+  const _GetStartedButton({required this.onPressed});
+
+  final VoidCallback onPressed;
 
   @override
   State<_GetStartedButton> createState() => _GetStartedButtonState();
@@ -421,12 +658,7 @@ class _GetStartedButtonState extends State<_GetStartedButton> {
           _isPressed = false;
         });
       },
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const AuthScreen()),
-        );
-      },
+      onTap: widget.onPressed,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 100),
         curve: Curves.easeOut,
@@ -434,29 +666,66 @@ class _GetStartedButtonState extends State<_GetStartedButton> {
         height: 64,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: _isPressed ? const Color(0xFFFDF9F5) : const Color(0xFF3D7A4F),
+          color: _isPressed ? const Color(0xFF1F5634) : const Color(0xFF163B26),
           borderRadius: BorderRadius.circular(16),
-          boxShadow: _isPressed
-              ? [
-                  BoxShadow(
-                    color: const Color(0xFF3D7A4F).withValues(alpha: 0.2),
-                    offset: const Offset(0, 12),
-                    blurRadius: 24,
-                  ),
-                ]
-              : [],
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF163B26).withValues(alpha: 0.22),
+              offset: const Offset(0, 8),
+              blurRadius: 20,
+            ),
+          ],
         ),
-        child: Text(
+        child: const Text(
           'Get Started',
           style: TextStyle(
             fontFamily: 'Manrope',
             fontWeight: FontWeight.w700,
-            fontSize: 16,
-            height: 1.5,
-            color: _isPressed ? const Color(0xFF615E56) : Colors.white,
+            fontSize: 16.5,
+            height: 1.4,
+            color: Colors.white,
           ),
         ),
       ),
+    );
+  }
+}
+
+class _OnboardingToAuthRoute extends PageRoute<void> {
+  @override
+  Color? get barrierColor => null;
+
+  @override
+  String? get barrierLabel => null;
+
+  @override
+  bool get maintainState => true;
+
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 1800);
+
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 750);
+
+  @override
+  Widget buildPage(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+  ) {
+    return const AuthScreen();
+  }
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return FadeTransition(
+      opacity: animation.drive(CurveTween(curve: Curves.easeInOutCubic)),
+      child: child,
     );
   }
 }

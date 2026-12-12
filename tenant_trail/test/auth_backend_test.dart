@@ -30,30 +30,42 @@ void main() {
       expect(await resolveAuthDestination(authRepo), AuthDestination.welcome);
     });
 
-    test('sign up saves full name, starts with null role, and locks role once set', () async {
-      final profile = await authRepo.signUpWithEmail(
-        email: 'new.landlord@example.com',
-        password: 'password123',
-        fullName: 'Jordan Lee',
-      );
+    test(
+      'sign up saves full name, starts with null role, and locks role once set',
+      () async {
+        final profile = await authRepo.signUpWithEmail(
+          email: 'new.landlord@example.com',
+          password: 'password123',
+          fullName: 'Jordan Lee',
+        );
 
-      expect(profile.fullName, 'Jordan Lee');
-      expect(profile.email, 'new.landlord@example.com');
-      expect(profile.role, isNull);
-      expect(await resolveAuthDestination(authRepo), AuthDestination.chooseRole);
+        expect(profile.fullName, 'Jordan Lee');
+        expect(profile.email, 'new.landlord@example.com');
+        expect(profile.role, isNull);
+        expect(
+          await resolveAuthDestination(authRepo),
+          AuthDestination.chooseRole,
+        );
 
-      final updated = await authRepo.setRole(UserRole.landlord);
-      expect(updated.role, UserRole.landlord);
-      expect(await resolveAuthDestination(authRepo), AuthDestination.landlordHome);
+        final updated = await authRepo.setRole(UserRole.landlord);
+        expect(updated.role, UserRole.landlord);
+        expect(
+          await resolveAuthDestination(authRepo),
+          AuthDestination.landlordHome,
+        );
 
-      // Attempting to change role after it is set should throw ROLE_LOCKED.
-      await expectLater(
-        () => authRepo.setRole(UserRole.tenant),
-        throwsA(
-          isA<BackendException>().having((e) => e.code, 'code', 'ROLE_LOCKED'),
-        ),
-      );
-    });
+        await expectLater(
+          () => authRepo.setRole(UserRole.tenant),
+          throwsA(
+            isA<BackendException>().having(
+              (e) => e.code,
+              'code',
+              'ROLE_LOCKED',
+            ),
+          ),
+        );
+      },
+    );
 
     test('duplicate email sign up is rejected', () async {
       await expectLater(
@@ -87,7 +99,10 @@ void main() {
         email: MockStore.demoLandlordEmail,
         password: MockStore.demoPassword,
       );
-      expect(await resolveAuthDestination(authRepo), AuthDestination.landlordHome);
+      expect(
+        await resolveAuthDestination(authRepo),
+        AuthDestination.landlordHome,
+      );
 
       await authRepo.signOut();
       expect(await resolveAuthDestination(authRepo), AuthDestination.welcome);
@@ -96,11 +111,13 @@ void main() {
         email: MockStore.demoTenantEmail,
         password: MockStore.demoPassword,
       );
-      expect(await resolveAuthDestination(authRepo), AuthDestination.tenantHome);
+      expect(
+        await resolveAuthDestination(authRepo),
+        AuthDestination.tenantHome,
+      );
     });
 
     test('full landlord create unit + invite -> tenant redeem flow', () async {
-      // 1. Landlord signs in, creates a unit, and generates a 6-digit invite.
       await authRepo.signInWithEmail(
         email: MockStore.demoLandlordEmail,
         password: MockStore.demoPassword,
@@ -119,12 +136,10 @@ void main() {
       expect(int.tryParse(invite.code), isNotNull);
       expect(invite.tenantEmail, 'invited.tenant@example.com');
 
-      // Resend invite produces a new 6-digit code and keeps unit/email intact.
       final resent = await inviteRepo.resendInvite(invite.id);
       expect(resent.id, invite.id);
       expect(resent.code.length, 6);
 
-      // 2. Tenant signs up, picks tenant role -> routed to join unit screen.
       await authRepo.signOut();
       await authRepo.signUpWithEmail(
         email: 'invited.tenant@example.com',
@@ -137,14 +152,15 @@ void main() {
         AuthDestination.tenantJoinUnit,
       );
 
-      // 3. Tenant redeems the resent code -> now routed to tenant home.
       final joinedUnitId = await inviteRepo.redeemCode(resent.code);
       expect(joinedUnitId, unit.id);
-      expect(await resolveAuthDestination(authRepo), AuthDestination.tenantHome);
+      expect(
+        await resolveAuthDestination(authRepo),
+        AuthDestination.tenantHome,
+      );
       final activeUnit = await unitRepo.getTenantActiveUnit();
       expect(activeUnit?.id, unit.id);
 
-      // 4. Redeeming the same code twice fails.
       await expectLater(
         () => inviteRepo.redeemCode(resent.code),
         throwsA(
@@ -201,9 +217,29 @@ void main() {
         ),
       );
 
-      // Valid demo invite code succeeds.
-      final joinedUnitId = await inviteRepo.redeemCode(MockStore.demoInviteCode);
+      final joinedUnitId = await inviteRepo.redeemCode(
+        MockStore.demoInviteCode,
+      );
       expect(joinedUnitId, 'unit-1c');
     });
+
+    test(
+      'password recovery updates password and clears pending flag',
+      () async {
+        await authRepo.resetPassword(MockStore.demoLandlordEmail);
+        authRepo.triggerPasswordRecovery(MockStore.demoLandlordEmail);
+        expect(authRepo.isPasswordRecoveryPending, isTrue);
+
+        await authRepo.updatePassword('brandnewpass');
+        expect(authRepo.isPasswordRecoveryPending, isFalse);
+
+        await authRepo.signOut();
+        final profile = await authRepo.signInWithEmail(
+          email: MockStore.demoLandlordEmail,
+          password: 'brandnewpass',
+        );
+        expect(profile.email, MockStore.demoLandlordEmail);
+      },
+    );
   });
 }

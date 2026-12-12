@@ -84,9 +84,15 @@ void main() {
     await tester.pumpWidget(const LogIssuePreviewApp());
     await _tap(tester, 'Landlord');
     const options = [
-      ('Low', Icons.arrow_downward_rounded, 0xFFE9EFE7, 0xFF21643D, 0xFF21643D),
-      ('Mid', Icons.remove_circle_outline, 0xFFFFF4DB, 0xFF946313, 0xFF946313),
-      ('High', Icons.warning_amber_rounded, 0xFFFDECEC, 0xFFC62828, 0xFFC62828),
+      (
+        'Low',
+        Icons.keyboard_arrow_down_rounded,
+        0xFFEDF2F4,
+        0xFF4F6B73,
+        0xFF4F6B73,
+      ),
+      ('Mid', Icons.drag_handle_rounded, 0xFFFDF6E3, 0xFFB87A00, 0xFFB87A00),
+      ('High', Icons.priority_high_rounded, 0xFFFDF0EC, 0xFFB84A27, 0xFFB84A27),
     ];
     final cardSize = tester.getSize(find.widgetWithText(OutlinedButton, 'Low'));
 
@@ -103,11 +109,11 @@ void main() {
         );
         expect(
           style.side!.resolve({})!.color,
-          Color(active ? border : 0xFFBFC7B9),
+          Color(active ? border : 0xFFE2DFD5),
         );
         expect(
           style.foregroundColor!.resolve({}),
-          Color(active ? foreground : 0xFF77746C),
+          Color(active ? foreground : 0xFF66726A),
         );
         final semantics = tester.widgetList<Semantics>(
           find.ancestor(of: card, matching: find.byType(Semantics)),
@@ -394,7 +400,7 @@ void main() {
               'Property / Unit *',
     );
     expect(label, findsOneWidget);
-    expect(find.text('Create Maintenance Entry'), findsOneWidget);
+    expect(find.text('Log Maintenance'), findsOneWidget);
     expect(find.text('Evidence'), findsOneWidget);
     expect(find.byIcon(Icons.apartment_rounded), findsOneWidget);
     expect(find.text('Rental location'), findsNothing);
@@ -424,7 +430,7 @@ void main() {
         ),
       );
       expect(find.byType(TenantLogIssueScreen), findsOneWidget);
-      expect(find.text('Create Maintenance Entry'), findsOneWidget);
+      expect(find.text('Report an Issue'), findsOneWidget);
       expect(
         find.widgetWithText(OutlinedButton, 'Select a category'),
         findsOneWidget,

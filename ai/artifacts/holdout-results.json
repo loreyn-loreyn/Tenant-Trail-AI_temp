@@ -1,0 +1,213 @@
+{
+  "asset_sha256": "0e2d8030a7fbdf0a633bd5e75ab6bc8dcf9e4b296e44b155c274f3b9f1e7ed30",
+  "model_only": {
+    "fixture_count": 24,
+    "shown": 14,
+    "coverage": 0.5833333333333334,
+    "correct_when_shown": 14,
+    "agreement_when_shown": 1.0,
+    "manual_review_fixtures": 3,
+    "manual_review_deferred": 3,
+    "manual_review_wrongly_shown": 0,
+    "incorrect_suggestions": [],
+    "categorized_count": 21,
+    "coverage_on_categorized": 0.6666666666666666,
+    "wrong_on_categorized": 0,
+    "raw_top_1_accuracy_on_categorized": 0.7619047619047619
+  },
+  "app": {
+    "fixture_count": 24,
+    "shown": 17,
+    "coverage": 0.7083333333333334,
+    "correct_when_shown": 15,
+    "agreement_when_shown": 0.8823529411764706,
+    "manual_review_fixtures": 3,
+    "manual_review_deferred": 2,
+    "manual_review_wrongly_shown": 1,
+    "incorrect_suggestions": [
+      {
+        "description": "Rain is coming through the closed window frame and soaking the sill.",
+        "expected": "Water Leakage",
+        "suggested": "Structural Damage"
+      },
+      {
+        "description": "The fridge has stopped cooling and the stair rail has come loose as well.",
+        "expected": "Manual review",
+        "suggested": "Appliances"
+      }
+    ],
+    "categorized_count": 21,
+    "coverage_on_categorized": 0.7619047619047619,
+    "wrong_on_categorized": 1
+  },
+  "predictions": [
+    {
+      "expected": "Plumbing",
+      "description": "After I pull the plug, the bath takes half an hour to empty.",
+      "model_top_category": "Electrical",
+      "model_suggestion": null,
+      "app_suggestion": null
+    },
+    {
+      "expected": "Plumbing",
+      "description": "Pag pini-flush ko ang inidoro, umaakyat ang tubig sa bowl.",
+      "model_top_category": "Plumbing",
+      "model_suggestion": "Plumbing",
+      "app_suggestion": "Plumbing"
+    },
+    {
+      "expected": "Plumbing",
+      "description": "The cold tap turns all the way around but no water comes out.",
+      "model_top_category": "Plumbing",
+      "model_suggestion": "Plumbing",
+      "app_suggestion": "Plumbing"
+    },
+    {
+      "expected": "Electrical",
+      "description": "Both wall sockets beside my desk stopped supplying power yesterday.",
+      "model_top_category": "Electrical",
+      "model_suggestion": "Electrical",
+      "app_suggestion": "Electrical"
+    },
+    {
+      "expected": "Electrical",
+      "description": "Pumuputok ang fuse tuwing binubuksan namin ang ilaw sa pasilyo.",
+      "model_top_category": "Electrical",
+      "model_suggestion": null,
+      "app_suggestion": null
+    },
+    {
+      "expected": "Electrical",
+      "description": "The switch plate by the bedroom door gives me a tingle when I touch it.",
+      "model_top_category": "Electrical",
+      "model_suggestion": "Electrical",
+      "app_suggestion": "Electrical"
+    },
+    {
+      "expected": "Structural Damage",
+      "description": "The handrail came away from the wall when I stepped onto the stairs.",
+      "model_top_category": "Structural Damage",
+      "model_suggestion": "Structural Damage",
+      "app_suggestion": "Structural Damage"
+    },
+    {
+      "expected": "Structural Damage",
+      "description": "May lamat na ang mismong dingding sa tabi ng bintana.",
+      "model_top_category": "Appliances",
+      "model_suggestion": null,
+      "app_suggestion": null
+    },
+    {
+      "expected": "Structural Damage",
+      "description": "A board on the landing lifts up whenever somebody steps on the other end.",
+      "model_top_category": "Structural Damage",
+      "model_suggestion": null,
+      "app_suggestion": null
+    },
+    {
+      "expected": "Appliances",
+      "description": "The supplied refrigerator runs all night but the milk inside is warm.",
+      "model_top_category": "Appliances",
+      "model_suggestion": "Appliances",
+      "app_suggestion": "Appliances"
+    },
+    {
+      "expected": "Appliances",
+      "description": "Ayaw nang umikot ng drum ng dryer kahit umaandar ang motor.",
+      "model_top_category": "Appliances",
+      "model_suggestion": "Appliances",
+      "app_suggestion": "Appliances"
+    },
+    {
+      "expected": "Appliances",
+      "description": "The oven door no longer seals and the kitchen gets hot when we bake.",
+      "model_top_category": "Plumbing",
+      "model_suggestion": null,
+      "app_suggestion": "Appliances"
+    },
+    {
+      "expected": "Water Leakage",
+      "description": "Drops form along the ceiling seam whenever the upstairs shower runs.",
+      "model_top_category": "Water Leakage",
+      "model_suggestion": "Water Leakage",
+      "app_suggestion": "Water Leakage"
+    },
+    {
+      "expected": "Water Leakage",
+      "description": "Basa ang loob ng cabinet dahil tumatagas ang dugtungan sa ilalim ng gripo.",
+      "model_top_category": "Water Leakage",
+      "model_suggestion": "Water Leakage",
+      "app_suggestion": "Water Leakage"
+    },
+    {
+      "expected": "Water Leakage",
+      "description": "Rain is coming through the closed window frame and soaking the sill.",
+      "model_top_category": "Water Leakage",
+      "model_suggestion": "Water Leakage",
+      "app_suggestion": "Structural Damage"
+    },
+    {
+      "expected": "Pest Control",
+      "description": "I found a trail of ants running from a crack into the sugar jar.",
+      "model_top_category": "Pest Control",
+      "model_suggestion": "Pest Control",
+      "app_suggestion": "Pest Control"
+    },
+    {
+      "expected": "Pest Control",
+      "description": "May ipis na lumalabas sa likod ng kalan gabi-gabi.",
+      "model_top_category": "Appliances",
+      "model_suggestion": null,
+      "app_suggestion": "Pest Control"
+    },
+    {
+      "expected": "Pest Control",
+      "description": "Mice have gnawed through the cereal boxes in the shared pantry.",
+      "model_top_category": "Pest Control",
+      "model_suggestion": "Pest Control",
+      "app_suggestion": "Pest Control"
+    },
+    {
+      "expected": "Cleaning and Sanitation",
+      "description": "The shared rubbish bins were emptied but spoiled food is still stuck to the floor.",
+      "model_top_category": "Cleaning and Sanitation",
+      "model_suggestion": "Cleaning and Sanitation",
+      "app_suggestion": "Cleaning and Sanitation"
+    },
+    {
+      "expected": "Cleaning and Sanitation",
+      "description": "May suka sa hagdan simula kahapon at kailangan itong linisin.",
+      "model_top_category": "Appliances",
+      "model_suggestion": null,
+      "app_suggestion": null
+    },
+    {
+      "expected": "Cleaning and Sanitation",
+      "description": "Someone spilled cooking oil across the common hallway and it needs mopping.",
+      "model_top_category": "Cleaning and Sanitation",
+      "model_suggestion": "Cleaning and Sanitation",
+      "app_suggestion": "Cleaning and Sanitation"
+    },
+    {
+      "expected": "Manual review",
+      "description": "Can someone come by after six? I can show you what I mean then.",
+      "model_top_category": "Water Leakage",
+      "model_suggestion": null,
+      "app_suggestion": null
+    },
+    {
+      "expected": "Manual review",
+      "description": "Hindi ko malaman kung saan nanggagaling ang tunog sa gabi.",
+      "model_top_category": "Appliances",
+      "model_suggestion": null,
+      "app_suggestion": null
+    },
+    {
+      "expected": "Manual review",
+      "description": "The fridge has stopped cooling and the stair rail has come loose as well.",
+      "model_top_category": "Appliances",
+      "model_suggestion": null,
+      "app_suggestion": "Appliances"
+    }
+  ]
+}

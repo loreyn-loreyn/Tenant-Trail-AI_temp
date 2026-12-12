@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../../backend/models/enums.dart';
 import '../../../core/theme/timeline_colors.dart';
 
-/// The filter icon in the header. `selected == null` means "All".
 class StatusFilterButton extends StatelessWidget {
   const StatusFilterButton({
     super.key,
@@ -13,7 +13,6 @@ class StatusFilterButton extends StatelessWidget {
   final IssueStatus? selected;
   final ValueChanged<IssueStatus?> onChanged;
 
-  // PopupMenuButton ignores `null` values, so "All" needs a real value.
   static const _all = -1;
 
   @override

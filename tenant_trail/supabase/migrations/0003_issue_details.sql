@@ -1,8 +1,3 @@
--- 0002: Issue details - history events, notes, schedules, status/schedule functions.
--- Run AFTER 0000_auth_units_invites_schema.sql and 0001_log_issue_schema.sql.
--- Published issues have no direct update policy (see 0001), so status and schedule
--- changes can only happen through the functions defined here.
-
 do $$
 begin
   if to_regclass('public.issues') is null then
@@ -18,9 +13,7 @@ begin
 end;
 $$;
 
--- ============================================================================
--- 1. Tables
--- ============================================================================
+-- Tables
 
 create table if not exists public.issue_events (
   id uuid primary key default gen_random_uuid(),
@@ -31,7 +24,6 @@ create table if not exists public.issue_events (
   )),
   actor_id uuid references public.profiles(id) on delete set null,
   message text,
-  -- clock_timestamp() keeps events written in one transaction in order.
   created_at timestamptz not null default clock_timestamp()
 );
 
@@ -66,9 +58,7 @@ create trigger schedules_set_updated_at
   before update on public.schedules
   for each row execute function public.set_updated_at();
 
--- ============================================================================
--- 2. Helper functions
--- ============================================================================
+-- Helper functions
 
 create or replace function public.user_is_landlord_of_unit(target_unit_id uuid)
 returns boolean
@@ -83,7 +73,6 @@ as $$
   );
 $$;
 
--- Notes are allowed only on published issues, by people in the issue's unit.
 create or replace function public.user_can_write_issue_notes(target_issue_id uuid)
 returns boolean
 language sql
@@ -99,9 +88,7 @@ as $$
   );
 $$;
 
--- ============================================================================
--- 3. "Reported" event when an issue is published
--- ============================================================================
+-- "Reported" event when an issue is published
 
 create or replace function public.log_issue_reported_event()
 returns trigger
@@ -124,7 +111,6 @@ create trigger trg_issues_reported_event
   after insert or update on public.issues
   for each row execute function public.log_issue_reported_event();
 
--- Backfill: published issues that existed before this migration.
 insert into public.issue_events (issue_id, type, actor_id, message, created_at)
 select i.id, 'reported', i.reported_by, 'Issue reported', i.created_at
 from public.issues i
@@ -134,22 +120,18 @@ where i.is_draft = false
     where e.issue_id = i.id and e.type = 'reported'
   );
 
--- ============================================================================
--- 4. Row Level Security
--- ============================================================================
+-- Row Level Security
 
 alter table public.issue_events enable row level security;
 alter table public.issue_notes enable row level security;
 alter table public.schedules enable row level security;
 
--- Events: read-only for the app (written by the trigger and functions).
 drop policy if exists "issue_events_select_policy" on public.issue_events;
 create policy "issue_events_select_policy"
   on public.issue_events for select
   to authenticated
   using (public.user_can_read_issue(issue_id));
 
--- Notes: read and add; notes cannot be edited or deleted.
 drop policy if exists "issue_notes_select_policy" on public.issue_notes;
 create policy "issue_notes_select_policy"
   on public.issue_notes for select
@@ -165,22 +147,14 @@ create policy "issue_notes_insert_policy"
     and public.user_can_write_issue_notes(issue_id)
   );
 
--- Schedules: read-only for the app (written by the functions below).
 drop policy if exists "schedules_select_policy" on public.schedules;
 create policy "schedules_select_policy"
   on public.schedules for select
   to authenticated
   using (public.user_can_read_issue(issue_id));
 
--- ============================================================================
--- 5. Status and schedule functions
---    Error messages start with a CODE: so the app can show friendly text.
--- ============================================================================
+-- Status and schedule functions
 
--- Landlord only:
---   reported    -> acknowledged | declined
---   in_progress -> resolved
--- (scheduled and in_progress are reached through the schedule functions.)
 create or replace function public.transition_issue_status(
   p_issue_id uuid,
   p_new_status text
@@ -243,7 +217,6 @@ begin
 end;
 $$;
 
--- Landlord proposes (or re-proposes) a time. acknowledged | scheduled -> scheduled
 create or replace function public.propose_schedule(
   p_issue_id uuid,
   p_starts_at timestamptz,
@@ -303,7 +276,6 @@ begin
 end;
 $$;
 
--- The other person (not the proposer) confirms. scheduled -> in_progress
 create or replace function public.confirm_schedule(
   p_issue_id uuid
 )
@@ -359,8 +331,6 @@ begin
 end;
 $$;
 
--- The other person asks for another time. The issue stays 'scheduled' until the
--- landlord proposes a new time.
 create or replace function public.request_reschedule(
   p_issue_id uuid,
   p_message text default null
@@ -423,9 +393,7 @@ grant execute on function public.propose_schedule(uuid, timestamptz, timestamptz
 grant execute on function public.confirm_schedule(uuid) to authenticated;
 grant execute on function public.request_reschedule(uuid, text) to authenticated;
 
--- ============================================================================
--- 6. Realtime (notes appear live for the other person)
--- ============================================================================
+-- Realtime (notes appear live for the other person)
 
 do $$
 declare

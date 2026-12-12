@@ -7,7 +7,6 @@ void main() {
   runApp(const LogIssuePreviewApp());
 }
 
-// This standalone app has no registered-property service yet.
 Future<List<RentalProperty>> _loadPreviewProperties() async => const [];
 
 class LogIssuePreviewApp extends StatelessWidget {

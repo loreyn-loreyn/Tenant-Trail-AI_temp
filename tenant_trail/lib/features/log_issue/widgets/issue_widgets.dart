@@ -1,29 +1,34 @@
 import 'package:material_ui/material_ui.dart';
 
-const issueBackground = Color(0xFFFAF8F4);
-const issueGreen = Color(0xFF21643D);
-const issueSage = Color(0xFFE9EFE7);
-const issueText = Color(0xFF252525);
-const issueMuted = Color(0xFF77746C);
-const issueBorder = Color(0xFFB7C7B9);
-const maintenanceFieldBorder = Color(0xFFBFC7B9);
-const issueError = Color(0xFFC62828);
-const issueErrorBackground = Color(0xFFFDECEC);
+const issueBackground = Color(0xFFF6F5F0);
+const issueGreen = Color(0xFF1F5634);
+const issueHeroDark = Color(0xFF163B26);
+const issueHeroMid = Color(0xFF23593A);
+const issueSage = Color(0xFFEAF3EC);
+const issueText = Color(0xFF18221C);
+const issueMuted = Color(0xFF66726A);
+const issueBorder = Color(0xFFE2DFD5);
+const maintenanceFieldBorder = Color(0xFFE2DFD5);
+const issueError = Color(0xFFB84A27);
+const issueErrorBackground = Color(0xFFFDF0EC);
 
 ButtonStyle maintenanceSelectorStyle({required bool showError}) =>
     OutlinedButton.styleFrom(
       backgroundColor: Colors.white,
       foregroundColor: issueText,
-      side: BorderSide(color: showError ? issueError : maintenanceFieldBorder),
-      minimumSize: const Size(0, 52),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      side: BorderSide(
+        color: showError ? issueError : maintenanceFieldBorder,
+        width: showError ? 1.5 : 1,
+      ),
+      minimumSize: const Size(0, 56),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     );
 
 const issueLabelStyle = TextStyle(
   color: issueText,
-  fontSize: 16,
-  fontWeight: FontWeight.w600,
+  fontSize: 17,
+  fontWeight: FontWeight.w700,
 );
 
 class IssueLabel extends StatelessWidget {
@@ -51,7 +56,7 @@ class IssueLabel extends StatelessWidget {
           ),
       ],
     ),
-    style: compact ? issueLabelStyle.copyWith(fontSize: 15) : issueLabelStyle,
+    style: compact ? issueLabelStyle : issueLabelStyle,
   );
 }
 
@@ -76,7 +81,7 @@ class IssueNotice extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
     ),
     child: Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
         crossAxisAlignment: isError || compact
             ? CrossAxisAlignment.center
@@ -84,14 +89,18 @@ class IssueNotice extends StatelessWidget {
         children: [
           Icon(
             isError ? Icons.error_outline : Icons.info_outline,
-            size: isError || compact ? 18 : 20,
+            size: isError || compact ? 20 : 22,
             color: isError ? issueError : issueGreen,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               message,
-              style: TextStyle(color: issueText, fontSize: compact ? 12 : 13),
+              style: TextStyle(
+                color: issueText,
+                fontSize: compact ? 14.5 : 15,
+                height: 1.45,
+              ),
             ),
           ),
           if (action case final trailing?) ...[
@@ -133,13 +142,19 @@ class IssuePhotos extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const IssueLabel('Evidence', compact: true),
-        const SizedBox(height: 4),
-        Text(
-          'Optional | $count of $maxPhotos added',
-          style: const TextStyle(color: issueMuted, fontSize: 13),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            const IssueLabel('Evidence', compact: true),
+            const Spacer(),
+            Text(
+              'Optional | $count of $maxPhotos added',
+              style: const TextStyle(color: issueMuted, fontSize: 14.5),
+            ),
+          ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 14),
         IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -302,8 +317,8 @@ class _PhotoAction extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: onPressed == null ? issueMuted : issueGreen,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],

@@ -1,7 +1,5 @@
 import 'enums.dart';
 
-/// The proposed or confirmed repair time for an issue (table `schedules`,
-/// one row per issue). Written only by the database functions.
 class IssueSchedule {
   const IssueSchedule({
     required this.id,
@@ -21,7 +19,6 @@ class IssueSchedule {
   final ScheduleStatus status;
   final DateTime updatedAt;
 
-  /// True while the other person still has to confirm or ask for a new time.
   bool get awaitingResponse => status == ScheduleStatus.proposed;
 
   factory IssueSchedule.fromJson(Map<String, dynamic> json) => IssueSchedule(

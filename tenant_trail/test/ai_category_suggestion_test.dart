@@ -7,6 +7,7 @@ import 'package:tenant_trail/backend/data/mock/mock_store.dart';
 import 'package:tenant_trail/backend/models/enums.dart';
 import 'package:tenant_trail/backend/providers.dart';
 import 'package:tenant_trail/features/auth/auth_screen.dart';
+import 'package:tenant_trail/features/issue_details/issue_details_screen.dart';
 import 'package:tenant_trail/features/log_issue/widgets/log_issue_form.dart';
 
 void main() {
@@ -107,7 +108,7 @@ void main() {
 
       await tester.tap(find.text('Plumbing: Kitchen sink pipe burst'));
       await tester.pumpAndSettle();
-      expect(find.text('Issue Details'), findsOneWidget);
+      expect(find.byType(IssueDetailsScreen), findsOneWidget);
       await tester.tap(find.text('Summary'));
       await tester.pumpAndSettle();
       expect(find.text('Repair summary'), findsOneWidget);

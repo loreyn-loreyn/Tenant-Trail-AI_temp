@@ -13,13 +13,8 @@ class _FluidPoint {
 }
 
 class FluidEdge {
-  FluidEdge({
-    this.count = 24,
-    this.side = FluidEdgeSide.right,
-  }) : _points = List.generate(
-         count,
-         (i) => _FluidPoint(y: i / (count - 1)),
-       );
+  FluidEdge({this.count = 24, this.side = FluidEdgeSide.right})
+    : _points = List.generate(count, (i) => _FluidPoint(y: i / (count - 1)));
 
   final int count;
   FluidEdgeSide side;
@@ -57,10 +52,7 @@ class FluidEdge {
     return true;
   }
 
-  void reset({
-    required FluidEdgeSide newSide,
-    required double newOriginY,
-  }) {
+  void reset({required FluidEdgeSide newSide, required double newOriginY}) {
     side = newSide;
     originY = newOriginY.clamp(0.08, 0.92);
     dragAdvance = 0.0;
@@ -78,8 +70,7 @@ class FluidEdge {
     for (final pt in _points) {
       final dy = (pt.y - originY).abs();
       final bulge = math.exp(-(dy * dy) / (2 * 0.21 * 0.21));
-      final shoulder =
-          math.exp(-math.pow(dy - 0.34, 2) / (2 * 0.14 * 0.14));
+      final shoulder = math.exp(-math.pow(dy - 0.34, 2) / (2 * 0.14 * 0.14));
       pt.vx += impulse * (bulge * 1.15 - shoulder * 0.22);
     }
   }
@@ -148,7 +139,9 @@ class FluidEdge {
         final eased = 1.0 - math.pow(1.0 - localT, 2.3).toDouble();
         final envelope = math.sin(math.pi * localT);
         final ripple =
-            0.10 * envelope * math.sin(pt.y * math.pi * 3.0 - _phaseTime * 11.0);
+            0.10 *
+            envelope *
+            math.sin(pt.y * math.pi * 3.0 - _phaseTime * 11.0);
 
         targetX = 1.09 * eased + ripple + 0.08 * bulge * envelope;
         stiffness = 155.0 + 115.0 * bulge;

@@ -19,8 +19,6 @@ import 'repositories/unit_repository.dart';
 import 'data/mock/mock_issue_detail_repository.dart';
 import 'repositories/issue_detail_repository.dart';
 
-
-
 final appConfigProvider = Provider<AppConfig>(
   (ref) => AppConfig.fromEnvironment(),
 );
@@ -33,10 +31,11 @@ final mockStoreProvider = Provider<MockStore>((ref) {
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   final config = ref.watch(appConfigProvider);
-  if (config.isCloud) {
-    return createSupabaseAuthRepository(config);
-  }
-  return MockAuthRepository(ref.watch(mockStoreProvider));
+  final repo = config.isCloud
+      ? createSupabaseAuthRepository(config)
+      : MockAuthRepository(ref.watch(mockStoreProvider));
+  ref.onDispose(repo.dispose);
+  return repo;
 });
 
 final unitRepositoryProvider = Provider<UnitRepository>((ref) {
@@ -74,7 +73,6 @@ final issueDetailRepositoryProvider = Provider<IssueDetailRepository>((ref) {
   return MockIssueDetailRepository(ref.watch(mockStoreProvider));
 });
 
-
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
   final config = ref.watch(appConfigProvider);
   if (config.isCloud) {
@@ -87,6 +85,12 @@ final authStateProvider = StreamProvider<String?>((ref) async* {
   final authRepo = ref.watch(authRepositoryProvider);
   yield authRepo.currentUserId;
   yield* authRepo.authStateChanges();
+});
+
+final passwordRecoveryProvider = StreamProvider<bool>((ref) async* {
+  final authRepo = ref.watch(authRepositoryProvider);
+  yield authRepo.isPasswordRecoveryPending;
+  yield* authRepo.passwordRecoveryChanges();
 });
 
 final currentUserProfileProvider = FutureProvider<UserProfile?>((ref) async {
@@ -104,8 +108,6 @@ typedef MockLandlordUnitSummary = ({
   String unitName,
 });
 
-/// Mock-mode helper used by the log-issue screens. Returns the units of the
-/// signed-in mock landlord. Call [ensureMockRoleSession] first.
 List<MockLandlordUnitSummary> loadMockLandlordUnits(
   ProviderContainer container,
 ) {
@@ -122,8 +124,6 @@ List<MockLandlordUnitSummary> loadMockLandlordUnits(
   ];
 }
 
-/// Mock-mode helper: makes sure the mock store is signed in as a user with
-/// [role] (the demo landlord or the first demo tenant).
 void ensureMockRoleSession(ProviderContainer container, UserRole role) {
   if (container.read(appConfigProvider).isCloud) return;
   final store = container.read(mockStoreProvider);
@@ -144,7 +144,6 @@ enum AuthDestination {
   tenantJoinUnit,
 }
 
-/// Resolves where an authenticated (or signed-out) user should land.
 Future<AuthDestination> resolveAuthDestination(AuthRepository authRepo) async {
   if (authRepo.currentUserId == null) {
     return AuthDestination.welcome;
@@ -158,15 +157,4 @@ Future<AuthDestination> resolveAuthDestination(AuthRepository authRepo) async {
   }
   final hasUnit = await authRepo.hasActiveUnit();
   return hasUnit ? AuthDestination.tenantHome : AuthDestination.tenantJoinUnit;
-}
-
-/// Demo credentials exposed for Mock Mode UI convenience without importing
-/// `backend/data/` from frontend screens.
-class DemoAuthCredentials {
-  const DemoAuthCredentials._();
-
-  static const landlordEmail = MockStore.demoLandlordEmail;
-  static const tenantEmail = MockStore.demoTenantEmail;
-  static const password = MockStore.demoPassword;
-  static const validInviteCode = MockStore.demoInviteCode;
 }

@@ -36,40 +36,32 @@ class TimelineState {
     bool? hasMore,
     String? errorMessage,
     bool clearError = false,
-  }) =>
-      TimelineState(
-        issues: issues ?? this.issues,
-        status: clearStatus ? null : (status ?? this.status),
-        query: query ?? this.query,
-        isLoading: isLoading ?? this.isLoading,
-        isLoadingMore: isLoadingMore ?? this.isLoadingMore,
-        hasMore: hasMore ?? this.hasMore,
-        errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-      );
+  }) => TimelineState(
+    issues: issues ?? this.issues,
+    status: clearStatus ? null : (status ?? this.status),
+    query: query ?? this.query,
+    isLoading: isLoading ?? this.isLoading,
+    isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+    hasMore: hasMore ?? this.hasMore,
+    errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+  );
 }
 
 final timelineControllerProvider =
-    NotifierProvider<TimelineController, TimelineState>(
-  TimelineController.new,
-);
+    NotifierProvider<TimelineController, TimelineState>(TimelineController.new);
 
-/// Loads the timeline from [IssueRepository.listTimelineIssues] with a status
-/// filter, a search query and paging. The repository decides what the signed-in
-/// user may see, so the landlord and tenant screens share this controller.
 class TimelineController extends Notifier<TimelineState> {
   int _page = 0;
   int _requestId = 0;
 
   @override
   TimelineState build() {
-    // Start from scratch when someone signs in or out.
     ref.watch(authStateProvider);
     _page = 0;
     _requestId++;
     return const TimelineState();
   }
 
-  /// Call when a timeline screen opens: clears filters and loads page 0.
   Future<void> start() {
     state = const TimelineState(isLoading: true);
     return _load(reset: true);
@@ -104,13 +96,14 @@ class TimelineController extends Notifier<TimelineState> {
     );
 
     try {
-      final items = await ref.read(issueRepositoryProvider).listTimelineIssues(
+      final items = await ref
+          .read(issueRepositoryProvider)
+          .listTimelineIssues(
             status: state.status,
             searchQuery: state.query,
             page: page,
             pageSize: timelinePageSize,
           );
-      // A newer request started (filter changed, signed out): drop this one.
       if (requestId != _requestId) return;
       _page = page;
       state = state.copyWith(

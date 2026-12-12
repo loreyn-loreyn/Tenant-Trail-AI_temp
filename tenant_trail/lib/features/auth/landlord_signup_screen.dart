@@ -1,11 +1,10 @@
-import 'package:flutter/services.dart';
+﻿import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../backend/models/backend_exception.dart';
 import '../../backend/models/invite.dart';
 import '../../backend/providers.dart';
-import '../../core/widgets/tenant_trail_branding.dart';
 import '../shell/landlord_shell.dart';
 import 'widgets/auth_progress_trail.dart';
 
@@ -28,13 +27,15 @@ class _LandlordSignupScreenState extends ConsumerState<LandlordSignupScreen> {
   bool _isSubmitting = false;
   String? _errorMessage;
 
-  static const Color _background = Color(0xFFA9D7BE);
-  static const Color _green = Color(0xFF3D7A4F);
-  static const Color _darkGreen = Color(0xFF236138);
-  static const Color _subtitleColor = Color(0xFF475569);
-  static const Color _textColor = Color(0xFF615E56);
-  static const Color _placeholderColor = Color(0xFF707970);
-  static const Color _borderColor = Color(0xFFC0C9BE);
+  static const Color _forestDark = Color(0xFF163B26);
+  static const Color _forestMid = Color(0xFF1F5634);
+  static const Color _forestSoft = Color(0xFFEAF3EC);
+  static const Color _paper = Color(0xFFF6F5F0);
+  static const Color _ink = Color(0xFF18221C);
+  static const Color _secondary = Color(0xFF4E5D53);
+  static const Color _muted = Color(0xFF7A877F);
+  static const Color _line = Color(0xFFE2DFD5);
+  static const Color _errorColor = Color(0xFFC83E3B);
 
   @override
   void dispose() {
@@ -107,7 +108,7 @@ class _LandlordSignupScreenState extends ConsumerState<LandlordSignupScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor: const Color(0xFFF1F7F2),
+              backgroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(24),
               ),
@@ -116,8 +117,8 @@ class _LandlordSignupScreenState extends ConsumerState<LandlordSignupScreen> {
                 style: TextStyle(
                   fontFamily: 'Manrope',
                   fontWeight: FontWeight.w800,
-                  fontSize: 20,
-                  color: _darkGreen,
+                  fontSize: 21,
+                  color: _ink,
                 ),
               ),
               content: Column(
@@ -128,8 +129,8 @@ class _LandlordSignupScreenState extends ConsumerState<LandlordSignupScreen> {
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontFamily: 'Manrope',
-                      fontSize: 13,
-                      color: _subtitleColor,
+                      fontSize: 14.5,
+                      color: _secondary,
                       height: 1.5,
                     ),
                   ),
@@ -141,9 +142,9 @@ class _LandlordSignupScreenState extends ConsumerState<LandlordSignupScreen> {
                       vertical: 16,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: _paper,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: _borderColor),
+                      border: Border.all(color: _line),
                     ),
                     child: SelectableText(
                       invite.code,
@@ -153,47 +154,46 @@ class _LandlordSignupScreenState extends ConsumerState<LandlordSignupScreen> {
                         fontWeight: FontWeight.w800,
                         fontSize: 28,
                         letterSpacing: 6,
-                        color: _darkGreen,
+                        color: _forestDark,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   OutlinedButton.icon(
                     onPressed: () async {
                       await Clipboard.setData(ClipboardData(text: invite.code));
                       setDialogState(() => copied = true);
                     },
                     icon: Icon(
-                      copied ? Icons.check : Icons.copy_outlined,
+                      copied ? Icons.check_rounded : Icons.copy_outlined,
                       size: 18,
-                      color: _green,
+                      color: _forestDark,
                     ),
                     label: Text(
                       copied ? 'Copied!' : 'Copy Code',
                       style: const TextStyle(
                         fontFamily: 'Manrope',
                         fontWeight: FontWeight.w700,
-                        color: _green,
+                        color: _forestDark,
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: _green),
+                      side: const BorderSide(color: _forestMid),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(48),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                   ),
                 ],
               ),
               actions: [
-                ElevatedButton(
+                FilledButton(
                   onPressed: () => Navigator.pop(dialogContext),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _green,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _forestDark,
                     foregroundColor: Colors.white,
-                    elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(48),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                   child: const Text(
@@ -215,219 +215,247 @@ class _LandlordSignupScreenState extends ConsumerState<LandlordSignupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _background,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight > 44
-                      ? constraints.maxHeight - 44
-                      : 0,
-                ),
+      backgroundColor: _forestDark,
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [_forestDark, _forestMid],
+            stops: [0.0, 0.42],
+          ),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 24, 24),
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildBackButton(),
-                        const SizedBox(height: 24),
-                        const Center(
-                          child: TenantTrailBranding(
-                            logoSize: 88,
-                            showTitle: false,
-                            showTagline: false,
+                    IconButton(
+                      onPressed: () => Navigator.maybePop(context),
+                      icon: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Create New Unit',
+                            style: TextStyle(
+                              fontFamily: 'Manrope',
+                              fontWeight: FontWeight.w800,
+                              fontSize: 28,
+                              height: 1.15,
+                              letterSpacing: -0.5,
+                              color: Colors.white,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 24),
-                        _buildHeading(),
-                        const SizedBox(height: 24),
-                        _buildFormCard(),
-                        const SizedBox(height: 16),
-                        _buildInfoCard(
-                          icon: Icons.verified_user_outlined,
-                          title: 'Secure Trail',
-                          description:
-                              'Unique invite codes help ensure only '
-                              'your invited tenant can access this '
-                              "unit's shared record.",
-                        ),
-                        const SizedBox(height: 12),
-                        _buildInfoCard(
-                          icon: Icons.auto_awesome_outlined,
-                          title: 'Instant Setup',
-                          description:
-                              'Once joined, your tenant can view '
-                              'and report issues for this unit.',
-                        ),
-                        if (_errorMessage != null) ...[
-                          const SizedBox(height: 16),
-                          Center(
-                            child: Text(
-                              _errorMessage!,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontFamily: 'Manrope',
-                                fontSize: 12,
-                                color: Color(0xFFB3261E),
-                              ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Set up a rental unit and invite your designated tenant.',
+                            style: TextStyle(
+                              fontFamily: 'Manrope',
+                              fontWeight: FontWeight.w500,
+                              fontSize: 15,
+                              height: 1.4,
+                              color: Colors.white.withValues(alpha: 0.78),
                             ),
                           ),
                         ],
-                        const SizedBox(height: 24),
-                        _buildSendInviteButton(),
-                        const SizedBox(height: 32),
-                      ],
-                    ),
-                    const Center(
-                      child: AuthProgressTrail(currentStep: 3),
+                      ),
                     ),
                   ],
                 ),
               ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBackButton() {
-    return GestureDetector(
-      onTap: _isSubmitting ? null : () => Navigator.pop(context),
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.6),
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: _darkGreen.withValues(alpha: 0.08),
-              blurRadius: 12,
-            ),
-          ],
-        ),
-        alignment: Alignment.center,
-        child: const Icon(
-          Icons.chevron_left,
-          size: 24,
-          color: _green,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeading() {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Create New Unit',
-          style: TextStyle(
-            fontFamily: 'Manrope',
-            fontWeight: FontWeight.w800,
-            fontSize: 32,
-            height: 1.2,
-            color: _darkGreen,
-          ),
-        ),
-        SizedBox(height: 12),
-        Text(
-          'Create a dedicated space for your tenant '
-          'and invite them to join the trail.',
-          style: TextStyle(
-            fontFamily: 'Manrope',
-            fontWeight: FontWeight.w400,
-            fontSize: 18,
-            color: _subtitleColor,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildFormCard() {
-    return Center(
-      child: Container(
-        width: double.infinity,
-        constraints: const BoxConstraints(maxWidth: 350),
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.4),
-          borderRadius: BorderRadius.circular(32),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.5),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: _darkGreen.withValues(alpha: 0.08),
-              blurRadius: 24,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            children: [
-              _buildInputField(
-                label: 'Property address',
-                hint: '123 Serenity Lane',
-                controller: _addressController,
-                keyboardType: TextInputType.streetAddress,
-                suffixIcon: Icons.location_on_outlined,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Please enter the property address.';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 20),
-              _buildInputField(
-                label: 'Unit number',
-                hint: 'Apt 4B',
-                controller: _unitController,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Please enter the unit number.';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 20),
-              _buildInputField(
-                label: 'Nickname (optional)',
-                hint: 'The Sunny Loft',
-                controller: _nicknameController,
-              ),
-              const SizedBox(height: 20),
-              _buildInputField(
-                label: 'Tenant email',
-                hint: 'tenant@example.com',
-                controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.done,
-                suffixIcon: Icons.email_outlined,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Please enter the tenant email.';
-                  }
-
-                  final emailPattern =
-                      RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-
-                  if (!emailPattern.hasMatch(value.trim())) {
-                    return 'Please enter a valid email address.';
-                  }
-
-                  return null;
-                },
+              Expanded(
+                child: Container(
+                  width: double.infinity,
+                  decoration: const BoxDecoration(
+                    color: _paper,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(32),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+                          child: Form(
+                            key: _formKey,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _buildField(
+                                  label: 'Property address',
+                                  hint: '123 Serenity Lane',
+                                  controller: _addressController,
+                                  icon: Icons.location_on_outlined,
+                                  validator: (v) =>
+                                      (v == null || v.trim().isEmpty)
+                                          ? 'Please enter the property address.'
+                                          : null,
+                                ),
+                                const SizedBox(height: 16),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: _buildField(
+                                        label: 'Unit number',
+                                        hint: 'Apt 4B',
+                                        controller: _unitController,
+                                        validator: (v) =>
+                                            (v == null || v.trim().isEmpty)
+                                                ? 'Required'
+                                                : null,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: _buildField(
+                                        label: 'Nickname (optional)',
+                                        hint: 'Sunny Loft',
+                                        controller: _nicknameController,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 16),
+                                _buildField(
+                                  label: 'Tenant email',
+                                  hint: 'tenant@example.com',
+                                  controller: _emailController,
+                                  keyboardType: TextInputType.emailAddress,
+                                  icon: Icons.mail_outline_rounded,
+                                  validator: (v) {
+                                    final text = v?.trim() ?? '';
+                                    if (text.isEmpty || !text.contains('@')) {
+                                      return 'Please enter a valid tenant email.';
+                                    }
+                                    return null;
+                                  },
+                                ),
+                                const SizedBox(height: 16),
+                                Container(
+                                  padding: const EdgeInsets.all(14),
+                                  decoration: BoxDecoration(
+                                    color: _forestSoft,
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: const Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Icon(
+                                        Icons.vpn_key_outlined,
+                                        size: 20,
+                                        color: _forestDark,
+                                      ),
+                                      SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          'We will generate a unique 6-digit invite code so only your designated tenant can access this unit.',
+                                          style: TextStyle(
+                                            fontFamily: 'Manrope',
+                                            fontSize: 13.5,
+                                            height: 1.45,
+                                            fontWeight: FontWeight.w500,
+                                            color: _secondary,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (_errorMessage != null) ...[
+                                  const SizedBox(height: 14),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 10,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: _errorColor.withValues(alpha: 0.08),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      _errorMessage!,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontFamily: 'Manrope',
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: _errorColor,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 22),
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 54,
+                                  child: FilledButton(
+                                    onPressed: _isSubmitting
+                                        ? null
+                                        : _sendInviteCode,
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: _forestDark,
+                                      foregroundColor: Colors.white,
+                                      disabledBackgroundColor:
+                                          _forestDark.withValues(alpha: 0.55),
+                                      elevation: 0,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                    ),
+                                    child: _isSubmitting
+                                        ? const SizedBox(
+                                            width: 22,
+                                            height: 22,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2.2,
+                                              color: Colors.white,
+                                            ),
+                                          )
+                                        : const Text(
+                                            'Send invite code',
+                                            style: TextStyle(
+                                              fontFamily: 'Manrope',
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 16,
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (MediaQuery.viewInsetsOf(context).bottom == 0)
+                        const SafeArea(
+                          top: false,
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(24, 10, 24, 24),
+                            child: Center(
+                              child: AuthProgressTrail(currentStep: 3),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
@@ -436,13 +464,12 @@ class _LandlordSignupScreenState extends ConsumerState<LandlordSignupScreen> {
     );
   }
 
-  Widget _buildInputField({
+  Widget _buildField({
     required String label,
     required String hint,
     required TextEditingController controller,
     TextInputType? keyboardType,
-    TextInputAction textInputAction = TextInputAction.next,
-    IconData? suffixIcon,
+    IconData? icon,
     String? Function(String?)? validator,
   }) {
     return Column(
@@ -452,10 +479,9 @@ class _LandlordSignupScreenState extends ConsumerState<LandlordSignupScreen> {
           label,
           style: const TextStyle(
             fontFamily: 'Manrope',
-            fontWeight: FontWeight.w600,
-            fontSize: 11,
-            letterSpacing: 0.22,
-            color: _textColor,
+            fontWeight: FontWeight.w700,
+            fontSize: 13.5,
+            color: _ink,
           ),
         ),
         const SizedBox(height: 8),
@@ -463,174 +489,48 @@ class _LandlordSignupScreenState extends ConsumerState<LandlordSignupScreen> {
           controller: controller,
           enabled: !_isSubmitting,
           keyboardType: keyboardType,
-          textInputAction: textInputAction,
           validator: validator,
           style: const TextStyle(
             fontFamily: 'Manrope',
-            fontWeight: FontWeight.w400,
-            fontSize: 13,
-            color: _textColor,
+            fontWeight: FontWeight.w500,
+            fontSize: 15.5,
+            color: _ink,
           ),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: TextStyle(
+            hintStyle: const TextStyle(
               fontFamily: 'Manrope',
-              fontWeight: FontWeight.w400,
-              fontSize: 13,
-              color: _placeholderColor.withValues(alpha: 0.5),
+              fontSize: 15,
+              color: _muted,
             ),
             filled: true,
-            fillColor: Colors.white.withValues(alpha: 0.3),
+            fillColor: Colors.white,
+            suffixIcon: icon != null
+                ? Icon(icon, size: 20, color: _muted)
+                : null,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
-              vertical: 17,
+              vertical: 15,
             ),
-            suffixIcon: suffixIcon == null
-                ? null
-                : Icon(
-                    suffixIcon,
-                    size: 19,
-                    color: _placeholderColor.withValues(alpha: 0.6),
-                  ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(48),
-              borderSide: BorderSide(
-                color: _borderColor.withValues(alpha: 0.4),
-              ),
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: _line, width: 1.2),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(48),
-              borderSide: const BorderSide(
-                color: _green,
-              ),
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: _forestMid, width: 1.6),
             ),
             errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(48),
-              borderSide: const BorderSide(
-                color: Color(0xFFB3261E),
-              ),
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: _errorColor, width: 1.2),
             ),
             focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(48),
-              borderSide: const BorderSide(
-                color: Color(0xFFB3261E),
-              ),
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: _errorColor, width: 1.6),
             ),
-            errorStyle: const TextStyle(
-              fontFamily: 'Manrope',
-              fontSize: 10,
-              color: Color(0xFFB3261E),
-            ),
-            errorMaxLines: 2,
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildInfoCard({
-    required IconData icon,
-    required String title,
-    required String description,
-  }) {
-    return Center(
-      child: Container(
-        width: double.infinity,
-        constraints: const BoxConstraints(maxWidth: 350),
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.4),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.5),
-          ),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: _green.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              alignment: Alignment.center,
-              child: Icon(
-                icon,
-                color: _darkGreen,
-                size: 23,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontFamily: 'Manrope',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
-                      color: _darkGreen,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    description,
-                    style: const TextStyle(
-                      fontFamily: 'Manrope',
-                      fontWeight: FontWeight.w400,
-                      fontSize: 13,
-                      height: 1.5,
-                      color: _textColor,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSendInviteButton() {
-    return Center(
-      child: SizedBox(
-        width: double.infinity,
-        height: 58,
-        child: ElevatedButton(
-          onPressed: _isSubmitting ? null : _sendInviteCode,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: _green,
-            foregroundColor: Colors.white,
-            disabledBackgroundColor: _green.withValues(alpha: 0.6),
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(48),
-            ),
-          ),
-          child: _isSubmitting
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.2,
-                    color: Colors.white,
-                  ),
-                )
-              : const Text(
-                  'Send invite code',
-                  style: TextStyle(
-                    fontFamily: 'Manrope',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                  ),
-                ),
-        ),
-      ),
     );
   }
 }

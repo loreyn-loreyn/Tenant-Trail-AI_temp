@@ -23,27 +23,25 @@ class TenantShell extends StatefulWidget {
 class _TenantShellState extends State<TenantShell> {
   int _index = 0;
 
-  /// The timeline sits in an IndexedStack, so it does not reload by itself.
   void _refreshTimeline() {
-    ProviderScope.containerOf(context, listen: false)
-        .read(timelineControllerProvider.notifier)
-        .refresh();
+    ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(timelineControllerProvider.notifier).refresh();
   }
 
   void _openRecentActivity() {
     setState(() => _index = 1);
 
-    ProviderScope.containerOf(context, listen: false)
-        .read(timelineControllerProvider.notifier)
-        .setStatus(null);
+    ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(timelineControllerProvider.notifier).setStatus(null);
   }
 
   Future<void> _openLogIssue() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => const TenantLogIssueScreen(),
-      ),
-    );
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const TenantLogIssueScreen()));
 
     if (mounted) _refreshTimeline();
   }
@@ -61,9 +59,7 @@ class _TenantShellState extends State<TenantShell> {
       body: IndexedStack(
         index: _index,
         children: [
-          TenantHomeScreen(
-            onViewAllActivityPressed: _openRecentActivity,
-          ),
+          TenantHomeScreen(onViewAllActivityPressed: _openRecentActivity),
           TenantTimelineScreen(
             onIssueTap: (issue) => openIssueDetails(
               context: context,
@@ -74,13 +70,15 @@ class _TenantShellState extends State<TenantShell> {
           TenantProfileScreen(onLogout: _logout),
         ],
       ),
+      floatingActionButton: _index == 2
+          ? null
+          : LogIssueFab(onPressed: _openLogIssue),
       bottomNavigationBar: AppBottomNav(
         currentIndex: _index,
         onTabSelected: (i) {
           setState(() => _index = i);
           if (i == 1) _refreshTimeline();
         },
-        onLogIssuePressed: _openLogIssue,
       ),
     );
   }

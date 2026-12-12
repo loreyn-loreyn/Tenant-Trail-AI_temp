@@ -55,7 +55,6 @@ final tenantHomeProvider = FutureProvider.autoDispose<TenantHomeData>((
   const pageSize = 20;
   var page = 0;
 
-  // Retrieve all pages to avoid incomplete issue counts.
   while (true) {
     final batch = await issueRepository.listTimelineIssues(
       page: page,
@@ -85,7 +84,6 @@ final tenantHomeProvider = FutureProvider.autoDispose<TenantHomeData>((
         issue.status == IssueStatus.inProgress;
   }).length;
 
-  // Show the most recently updated issues first.
   issues.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
   return TenantHomeData(

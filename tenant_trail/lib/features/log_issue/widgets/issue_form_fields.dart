@@ -86,9 +86,10 @@ class _IssueCategoryFieldState extends State<IssueCategoryField> {
                       color: widget.compact && widget.value == null
                           ? issueMuted
                           : null,
-                      fontSize: widget.value == null
-                          ? (widget.compact ? 14 : 15)
-                          : 16,
+                      fontSize: 16,
+                      fontWeight: widget.value == null
+                          ? FontWeight.w400
+                          : FontWeight.w600,
                     ),
                   ),
                 ),
@@ -175,20 +176,20 @@ extension on IssueUrgencyChoice {
 
   IconData get icon => switch (this) {
     IssueUrgencyChoice.low => Icons.keyboard_double_arrow_down_rounded,
-    IssueUrgencyChoice.mid => Icons.error_outline_rounded,
-    IssueUrgencyChoice.high => Icons.warning_amber_rounded,
+    IssueUrgencyChoice.mid => Icons.drag_handle_rounded,
+    IssueUrgencyChoice.high => Icons.priority_high_rounded,
   };
 
   Color get color => switch (this) {
-    IssueUrgencyChoice.low => issueGreen,
-    IssueUrgencyChoice.mid => const Color(0xFF925C17),
-    IssueUrgencyChoice.high => issueError,
+    IssueUrgencyChoice.low => const Color(0xFF4F6B73),
+    IssueUrgencyChoice.mid => const Color(0xFFB87A00),
+    IssueUrgencyChoice.high => const Color(0xFFB84A27),
   };
 
   Color get tint => switch (this) {
-    IssueUrgencyChoice.low => const Color(0xFFE9F1E8),
-    IssueUrgencyChoice.mid => const Color(0xFFFFF4DD),
-    IssueUrgencyChoice.high => issueErrorBackground,
+    IssueUrgencyChoice.low => const Color(0xFFEDF2F4),
+    IssueUrgencyChoice.mid => const Color(0xFFFDF6E3),
+    IssueUrgencyChoice.high => const Color(0xFFFDF0EC),
   };
 }
 
@@ -261,13 +262,14 @@ class _UrgencyOption extends StatelessWidget {
           color: selected
               ? _color
               : (horizontal ? maintenanceFieldBorder : issueBorder),
+          width: selected ? 1.6 : 1,
         ),
         animationDuration: horizontal
             ? const Duration(milliseconds: 175)
             : null,
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-        minimumSize: const Size(0, 64),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+        minimumSize: const Size(0, 60),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       child: horizontal
           ? Row(
@@ -282,10 +284,10 @@ class _UrgencyOption extends StatelessWidget {
                     child: Text(
                       choice.label,
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: 16,
                         fontWeight: selected
-                            ? FontWeight.w600
-                            : FontWeight.w500,
+                            ? FontWeight.w700
+                            : FontWeight.w600,
                       ),
                     ),
                   ),
@@ -310,23 +312,11 @@ class _UrgencyOption extends StatelessWidget {
     ),
   );
 
-  IconData get _horizontalIcon => switch (choice) {
-    IssueUrgencyChoice.low => Icons.arrow_downward_rounded,
-    IssueUrgencyChoice.mid => Icons.remove_circle_outline,
-    IssueUrgencyChoice.high => Icons.warning_amber_rounded,
-  };
+  IconData get _horizontalIcon => choice.icon;
 
-  Color get _color => horizontal && choice == IssueUrgencyChoice.mid
-      ? const Color(0xFF946313)
-      : choice.color;
+  Color get _color => choice.color;
 
-  Color get _tint => horizontal
-      ? switch (choice) {
-          IssueUrgencyChoice.low => issueSage,
-          IssueUrgencyChoice.mid => const Color(0xFFFFF4DB),
-          IssueUrgencyChoice.high => issueErrorBackground,
-        }
-      : choice.tint;
+  Color get _tint => choice.tint;
 }
 
 class IssueDescriptionField extends StatelessWidget {
@@ -382,7 +372,10 @@ class IssueDescriptionField extends StatelessWidget {
                       bottom: 10,
                       child: Text(
                         '${value.text.characters.length} / $maxLength',
-                        style: const TextStyle(color: issueMuted, fontSize: 12),
+                        style: const TextStyle(
+                          color: issueMuted,
+                          fontSize: 13.5,
+                        ),
                       ),
                     ),
                   ],
@@ -418,7 +411,7 @@ class IssueDescriptionField extends StatelessWidget {
     keyboardType: TextInputType.multiline,
     textInputAction: counterInside ? TextInputAction.newline : null,
     textCapitalization: TextCapitalization.sentences,
-    style: const TextStyle(color: issueText, fontSize: 16),
+    style: const TextStyle(color: issueText, fontSize: 16.5, height: 1.45),
     textAlignVertical: counterInside ? TextAlignVertical.top : null,
     expands: counterInside,
     minLines: counterInside ? null : 4,
@@ -427,10 +420,7 @@ class IssueDescriptionField extends StatelessWidget {
     maxLengthEnforcement: counterInside ? MaxLengthEnforcement.enforced : null,
     decoration: InputDecoration(
       hintText: 'Describe the issue in detail',
-      hintStyle: TextStyle(
-        color: issueMuted,
-        fontSize: counterInside ? 14 : 15,
-      ),
+      hintStyle: const TextStyle(color: issueMuted, fontSize: 16),
       contentPadding: counterInside
           ? EdgeInsets.fromLTRB(
               16,

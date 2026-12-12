@@ -97,10 +97,7 @@ void main() {
       expect(issue.unitNumber, 'Unit 4B');
       expect(issue.reporterName, 'Mark Torres');
       expect(issue.photos, hasLength(1));
-      expect(
-        issue.photos.single.bucketObjectPath,
-        'issue-10/photo-1.jpg',
-      );
+      expect(issue.photos.single.bucketObjectPath, 'issue-10/photo-1.jpg');
       expect(
         IssuePhoto.buildStoragePath(issueId: 'issue-10', photoId: 'photo-1'),
         'issue-photos/issue-10/photo-1.jpg',
@@ -149,7 +146,7 @@ void main() {
       expect(repository, isA<MockIssueRepository>());
     });
 
-   test('loadMockLandlordUnits returns >=2 units in mock mode and none in cloud mode', () {
+    test('loadMockLandlordUnits returns >=2 units in mock mode and none in cloud mode', () {
       final mockContainer = ProviderContainer();
       addTearDown(mockContainer.dispose);
       ensureMockRoleSession(mockContainer, UserRole.landlord);
@@ -158,7 +155,7 @@ void main() {
       expect(
         mockUnits.map((u) => u.unitId),
         containsAll(['unit-4b', 'unit-12a', 'unit-1c']),
-  );
+      );
 
       final cloudContainer = ProviderContainer(
         overrides: [
@@ -252,47 +249,50 @@ void main() {
       );
     });
 
-    test('rejects invalid unit access, empty unitId, and incomplete publish', () async {
-      await expectLater(
-        repository.saveDraft(
+    test(
+      'rejects invalid unit access, empty unitId, and incomplete publish',
+      () async {
+        await expectLater(
+          repository.saveDraft(
+            const IssueDraftInput(
+              unitId: '   ',
+              title: 'Plumbing Issue',
+              category: 'Plumbing',
+              urgency: Urgency.low,
+              description: 'Missing unit.',
+            ),
+          ),
+          throwsA(isA<IssueValidationException>()),
+        );
+
+        await expectLater(
+          repository.saveDraft(
+            const IssueDraftInput(
+              unitId: 'unit-12a',
+              title: 'Electrical: Faulty switch',
+              category: 'Electrical',
+              urgency: Urgency.high,
+              description: 'Switch sparks when flipped.',
+            ),
+          ),
+          throwsA(isA<IssueAccessDeniedException>()),
+        );
+
+        final incomplete = await repository.saveDraft(
           const IssueDraftInput(
-            unitId: '   ',
+            unitId: 'unit-4b',
             title: 'Plumbing Issue',
             category: 'Plumbing',
             urgency: Urgency.low,
-            description: 'Missing unit.',
+            description: 'Too short',
           ),
-        ),
-        throwsA(isA<IssueValidationException>()),
-      );
-
-      await expectLater(
-        repository.saveDraft(
-          const IssueDraftInput(
-            unitId: 'unit-12a',
-            title: 'Electrical: Faulty switch',
-            category: 'Electrical',
-            urgency: Urgency.high,
-            description: 'Switch sparks when flipped.',
-          ),
-        ),
-        throwsA(isA<IssueAccessDeniedException>()),
-      );
-
-      final incomplete = await repository.saveDraft(
-        const IssueDraftInput(
-          unitId: 'unit-4b',
-          title: 'Plumbing Issue',
-          category: 'Plumbing',
-          urgency: Urgency.low,
-          description: 'Too short',
-        ),
-      );
-      await expectLater(
-        repository.publishDraft(incomplete.id),
-        throwsA(isA<IssueValidationException>()),
-      );
-    });
+        );
+        await expectLater(
+          repository.publishDraft(incomplete.id),
+          throwsA(isA<IssueValidationException>()),
+        );
+      },
+    );
 
     test('uploads, caps at 3, signs, lists, and deletes photos with storage cleanup', () async {
       final draft = await repository.saveDraft(
@@ -331,10 +331,7 @@ void main() {
         bytes: sampleBytes,
       );
 
-      expect(
-        photo1.storagePath,
-        'issue-photos/${draft.id}/${photo1.id}.jpg',
-      );
+      expect(photo1.storagePath, 'issue-photos/${draft.id}/${photo1.id}.jpg');
       expect(photo1.issueId, draft.id);
       expect(photo1.uploadedBy, 'user-tenant-1');
       expect(photo1.signedUrl, 'mock://signed/${photo1.storagePath}');
@@ -421,62 +418,68 @@ void main() {
       );
     });
 
-    test('enforces role-scoped timeline filtering, search, and pagination', () async {
-      final tenant1Issues = await repository.listTimelineIssues();
-      expect(tenant1Issues.map((i) => i.id), ['issue-1', 'issue-3']);
+    test(
+      'enforces role-scoped timeline filtering, search, and pagination',
+      () async {
+        final tenant1Issues = await repository.listTimelineIssues();
+        expect(tenant1Issues.map((i) => i.id), ['issue-1', 'issue-3']);
 
-      store.currentUser = store.users['user-tenant-2']!;
-      final tenant2Issues = await repository.listTimelineIssues();
-      expect(tenant2Issues.map((i) => i.id), ['issue-2']);
+        store.currentUser = store.users['user-tenant-2']!;
+        final tenant2Issues = await repository.listTimelineIssues();
+        expect(tenant2Issues.map((i) => i.id), ['issue-2']);
 
-      store.currentUser = store.users['user-landlord-1']!;
-      final allLandlord = await repository.listTimelineIssues();
-      expect(allLandlord.map((i) => i.id), ['issue-1', 'issue-2', 'issue-3']);
+        store.currentUser = store.users['user-landlord-1']!;
+        final allLandlord = await repository.listTimelineIssues();
+        expect(allLandlord.map((i) => i.id), ['issue-1', 'issue-2', 'issue-3']);
 
-      final acknowledged = await repository.listTimelineIssues(
-        status: IssueStatus.acknowledged,
-      );
-      expect(acknowledged.map((i) => i.id), ['issue-2']);
+        final acknowledged = await repository.listTimelineIssues(
+          status: IssueStatus.acknowledged,
+        );
+        expect(acknowledged.map((i) => i.id), ['issue-2']);
 
-      final byReporter = await repository.listTimelineIssues(
-        searchQuery: 'Mark',
-      );
-      expect(byReporter.map((i) => i.id), ['issue-1']);
+        final byReporter = await repository.listTimelineIssues(
+          searchQuery: 'Mark',
+        );
+        expect(byReporter.map((i) => i.id), ['issue-1']);
 
-      final byUnit = await repository.listTimelineIssues(
-        searchQuery: 'Unit 12A',
-      );
-      expect(byUnit.map((i) => i.id), ['issue-2']);
+        final byUnit = await repository.listTimelineIssues(
+          searchQuery: 'Unit 12A',
+        );
+        expect(byUnit.map((i) => i.id), ['issue-2']);
 
-      final byDescription = await repository.listTimelineIssues(
-        searchQuery: 'dimmer',
-      );
-      expect(byDescription.map((i) => i.id), ['issue-3']);
+        final byDescription = await repository.listTimelineIssues(
+          searchQuery: 'dimmer',
+        );
+        expect(byDescription.map((i) => i.id), ['issue-3']);
 
-      final page0 = await repository.listTimelineIssues(page: 0, pageSize: 2);
-      final page1 = await repository.listTimelineIssues(page: 1, pageSize: 2);
-      final page2 = await repository.listTimelineIssues(page: 2, pageSize: 2);
-      expect(page0.map((i) => i.id), ['issue-1', 'issue-2']);
-      expect(page1.map((i) => i.id), ['issue-3']);
-      expect(page2, isEmpty);
-    });
+        final page0 = await repository.listTimelineIssues(page: 0, pageSize: 2);
+        final page1 = await repository.listTimelineIssues(page: 1, pageSize: 2);
+        final page2 = await repository.listTimelineIssues(page: 2, pageSize: 2);
+        expect(page0.map((i) => i.id), ['issue-1', 'issue-2']);
+        expect(page1.map((i) => i.id), ['issue-3']);
+        expect(page2, isEmpty);
+      },
+    );
 
-    test('resolves linked unit ID only for tenants with an active unit', () async {
-      expect(await repository.getTenantUnitId(), 'unit-4b');
+    test(
+      'resolves linked unit ID only for tenants with an active unit',
+      () async {
+        expect(await repository.getTenantUnitId(), 'unit-4b');
 
-      store.currentUser = store.users['user-tenant-2']!;
-      expect(await repository.getTenantUnitId(), 'unit-12a');
+        store.currentUser = store.users['user-tenant-2']!;
+        expect(await repository.getTenantUnitId(), 'unit-12a');
 
-      store.currentUser = store.users['user-landlord-1']!;
-      expect(await repository.getTenantUnitId(), isNull);
+        store.currentUser = store.users['user-landlord-1']!;
+        expect(await repository.getTenantUnitId(), isNull);
 
-      store.currentUser = const MockUserSession(
-        userId: 'user-tenant-unlinked',
-        role: UserRole.tenant,
-        fullName: 'Unlinked Tenant',
-      );
-      expect(await repository.getTenantUnitId(), isNull);
-    });
+        store.currentUser = const MockUserSession(
+          userId: 'user-tenant-unlinked',
+          role: UserRole.tenant,
+          fullName: 'Unlinked Tenant',
+        );
+        expect(await repository.getTenantUnitId(), isNull);
+      },
+    );
 
     test('compressEvidencePhoto surfaces PhotoCompressionException on invalid input', () async {
       await expectLater(

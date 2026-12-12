@@ -5,8 +5,6 @@ import '../../../core/theme/timeline_colors.dart';
 import '../models/timeline_role.dart';
 import 'timeline_item.dart';
 
-/// The scrolling list of timeline rows, with loading, error and empty states,
-/// pull to refresh and load-more near the bottom.
 class TimelineList extends StatelessWidget {
   const TimelineList({
     super.key,
@@ -70,7 +68,11 @@ class TimelineList extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.inbox_outlined, size: 48, color: TimelineColors.tertiary),
+            Icon(
+              Icons.inbox_outlined,
+              size: 48,
+              color: TimelineColors.tertiary,
+            ),
             SizedBox(height: 12),
             Text(
               'No issues found',
@@ -92,7 +94,6 @@ class TimelineList extends StatelessWidget {
       },
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
-        // Bottom padding leaves room for the floating nav bar.
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 110),
         itemCount: issues.length + (showFooter ? 1 : 0),
         itemBuilder: (_, i) {

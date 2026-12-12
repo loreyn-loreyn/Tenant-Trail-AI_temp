@@ -1,79 +1,54 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
 class AuthProgressTrail extends StatelessWidget {
   final int currentStep;
 
-  const AuthProgressTrail({
-    super.key,
-    required this.currentStep,
-  }) : assert(currentStep >= 1 && currentStep <= 3);
+  const AuthProgressTrail({super.key, required this.currentStep})
+      : assert(currentStep >= 1 && currentStep <= 3);
 
-  static const Color _green = Color(0xFF3D7A4F);
+  static const Color _forestDark = Color(0xFF163B26);
+  static const Color _forestMid = Color(0xFF1F5634);
+  static const Color _track = Color(0xFFD2CEC2);
+  static const Color _secondary = Color(0xFF4E5D53);
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 120,
-      height: 16,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          _buildStep(1),
-          _buildLine(),
-          _buildStep(2),
-          _buildLine(),
-          _buildStep(3),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStep(int step) {
-    if (step < currentStep) {
-      return _buildCircle(8, _green);
-    }
-
-    if (step == currentStep) {
-      return Container(
-        width: 16,
-        height: 16,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: _green,
-            width: 1.5,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF236138).withValues(alpha: 0.4),
-              blurRadius: 10,
-            ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var step = 1; step <= 3; step++) ...[
+              if (step > 1) const SizedBox(width: 10),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                width: step == currentStep ? 52 : 32,
+                height: 9,
+                decoration: BoxDecoration(
+                  color: step == currentStep
+                      ? _forestDark
+                      : step < currentStep
+                          ? _forestMid
+                          : _track,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ],
           ],
         ),
-        alignment: Alignment.center,
-        child: _buildCircle(8, _green),
-      );
-    }
-
-    return _buildCircle(8, Colors.white);
-  }
-
-  Widget _buildCircle(double size, Color color) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: color,
-      ),
-    );
-  }
-
-  Widget _buildLine() {
-    return Container(
-      width: 24,
-      height: 2,
-      color: Colors.white.withValues(alpha: 0.24),
+        const SizedBox(height: 10),
+        Text(
+          'Step $currentStep of 3',
+          style: const TextStyle(
+            fontFamily: 'Manrope',
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: _secondary,
+          ),
+        ),
+      ],
     );
   }
 }

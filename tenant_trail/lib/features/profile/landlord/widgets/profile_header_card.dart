@@ -1,30 +1,58 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 class ProfileHeaderCard extends StatelessWidget {
   final String name;
   final String role;
   final String bio;
+  final String? avatarPath;
+  final VoidCallback? onTapAvatar;
 
   const ProfileHeaderCard({
     super.key,
-    this.name = 'Sarah Jenkins',
-    this.role = 'LANDLORD',
-    this.bio = 'Managing property portfolios with transparency and care.',
+    required this.name,
+    required this.role,
+    required this.bio,
+    this.avatarPath,
+    this.onTapAvatar,
   });
 
   static const Color _brandGreen = Color(0xFF236138);
 
+  String get _initials {
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.isEmpty || parts.first.isEmpty) return 'L';
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
+  ImageProvider? get _avatarImage {
+    final path = avatarPath?.trim();
+    if (path == null || path.isEmpty) return null;
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      return NetworkImage(path);
+    }
+    final file = File(path);
+    if (file.existsSync()) {
+      return FileImage(file);
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final imageProvider = _avatarImage;
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 26),
+      padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
+        color: Colors.white.withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: Colors.black.withValues(alpha: 0.035),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -32,79 +60,97 @@ class ProfileHeaderCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              CircleAvatar(
-                radius: 42,
-                backgroundColor: const Color(0xFFE8F3EC),
-                child: Text(
-                  name.isNotEmpty ? name[0].toUpperCase() : 'S',
-                  style: const TextStyle(
-                    fontSize: 30,
-                    fontWeight: FontWeight.w800,
-                    color: _brandGreen,
-                  ),
-                ),
-              ),
-              Positioned(
-                right: 0,
-                bottom: 0,
-                child: Container(
-                  padding: const EdgeInsets.all(3),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
+          GestureDetector(
+            onTap: onTapAvatar,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
+                    border: Border.all(
+                      color: const Color(0xFFD5E3DA),
+                      width: 1.5,
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.verified_rounded,
-                    color: _brandGreen,
-                    size: 22,
+                  child: CircleAvatar(
+                    radius: 44,
+                    backgroundColor: const Color(0xFFEAF3ED),
+                    backgroundImage: imageProvider,
+                    child: imageProvider == null
+                        ? Text(
+                            _initials,
+                            style: const TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w700,
+                              color: _brandGreen,
+                            ),
+                          )
+                        : null,
                   ),
                 ),
-              ),
-            ],
+                Positioned(
+                  right: -2,
+                  bottom: -2,
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: _brandGreen,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2.2),
+                    ),
+                    child: const Icon(
+                      Icons.camera_alt_rounded,
+                      size: 14,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 14),
           Text(
             name,
+            textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 21,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: Color(0xFF1E293B),
-              letterSpacing: -0.3,
+              letterSpacing: -0.2,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 3.5),
             decoration: BoxDecoration(
-              color: const Color(0xFFE8F3EC),
+              color: const Color(0xFFEAF3ED),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
               role,
               style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.8,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.6,
                 color: _brandGreen,
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 235),
-            child: Text(
+          if (bio.trim().isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
               bio,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 13.5,
                 height: 1.4,
                 color: Colors.grey.shade600,
               ),
             ),
-          ),
+          ],
         ],
       ),
     );

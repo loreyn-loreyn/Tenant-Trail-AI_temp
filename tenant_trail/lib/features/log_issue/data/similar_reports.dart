@@ -12,7 +12,6 @@ const _stopWords = {
   'and',
   'are',
   'at',
-  'bathroom',
   'been',
   'by',
   'for',
@@ -25,13 +24,11 @@ const _stopWords = {
   'it',
   'keep',
   'keeps',
-  'kitchen',
   'my',
   'of',
   'on',
   'our',
   'please',
-  'room',
   'the',
   'to',
   'under',
@@ -45,6 +42,11 @@ const _stopWords = {
   'may',
 };
 const _normalized = {
+  'cr': 'bathroom',
+  'banyo': 'bathroom',
+  'kusina': 'kitchen',
+  'sala': 'livingroom',
+  'kwarto': 'bedroom',
   'burst': 'leak',
   'dripping': 'leak',
   'drips': 'leak',
@@ -73,7 +75,11 @@ const _normalized = {
 Map<String, int> _termCounts(String text) {
   final drainsBackUp = repairCategoryClues(text).contains('Plumbing');
   final terms = <String, int>{};
-  for (final match in _words.allMatches(normalizeRepairText(text))) {
+  final normalized = normalizeRepairText(text).replaceAll(
+    RegExp(r'\bliving[\s-]+room\b'),
+    'livingroom',
+  );
+  for (final match in _words.allMatches(normalized)) {
     final word = match[0]!;
     if (_stopWords.contains(word)) continue;
     final term = word == 'pooling' && drainsBackUp
@@ -118,9 +124,18 @@ List<Issue> rankSimilarReports({
   );
 
   final queryNorm = norm(query);
+  const roomNames = {
+    'kitchen', 'bathroom', 'bedroom', 'livingroom', 'laundry', 'balcony', 'hallway',
+  };
+  final queryRooms = query.keys.where(roomNames.contains).toSet();
   final matches = <({Issue issue, double score})>[];
   for (final entry in documents.entries) {
     final document = entry.value;
+    final candidateRooms = document.keys.where(roomNames.contains);
+    if (queryRooms.isNotEmpty && candidateRooms.isNotEmpty &&
+        !candidateRooms.any(queryRooms.contains)) {
+      continue;
+    }
     final distinctDrainageSymptoms =
         (query.containsKey('clog') &&
             !query.containsKey('leak') &&

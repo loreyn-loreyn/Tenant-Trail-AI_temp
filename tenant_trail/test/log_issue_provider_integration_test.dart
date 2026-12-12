@@ -15,6 +15,7 @@ import 'package:tenant_trail/features/log_issue/data/evidence_photo_compressor.d
 import 'package:tenant_trail/features/log_issue/data/log_issue_repository_adapter.dart';
 import 'package:tenant_trail/features/log_issue/log_issue.dart';
 import 'package:tenant_trail/backend/models/user_profile.dart';
+
 class _ConfigurableMockIssueRepository extends MockIssueRepository {
   _ConfigurableMockIssueRepository(super.store);
 
@@ -35,7 +36,9 @@ class _ConfigurableMockIssueRepository extends MockIssueRepository {
   @override
   Future<Issue> publishDraft(String issueId) async {
     if (failPublishDraft) {
-      throw const IssueRepositoryException('Unable to publish draft right now.');
+      throw const IssueRepositoryException(
+        'Unable to publish draft right now.',
+      );
     }
     return super.publishDraft(issueId);
   }
@@ -63,7 +66,9 @@ class _ConfigurableMockIssueRepository extends MockIssueRepository {
     required String photoId,
   }) async {
     if (failDeletePhoto) {
-      throw const IssueRepositoryException('Could not remove photo from server.');
+      throw const IssueRepositoryException(
+        'Could not remove photo from server.',
+      );
     }
     return super.deletePhoto(issueId: issueId, photoId: photoId);
   }
@@ -495,10 +500,7 @@ void main() {
       await tester.tap(removeFirst);
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Could not remove photo from server.'),
-        findsOneWidget,
-      );
+      expect(find.text('Could not remove photo from server.'), findsOneWidget);
       expect(store.photosForIssue(trackedDraftId!), hasLength(1));
 
       repository.failDeletePhoto = false;
@@ -572,10 +574,7 @@ void main() {
       repository.failPublishDraft = true;
       await _tapText(tester, 'Post to Timeline');
 
-      expect(
-        find.text('Unable to publish draft right now.'),
-        findsWidgets,
-      );
+      expect(find.text('Unable to publish draft right now.'), findsWidgets);
       expect(find.text('Draft saved'), findsOneWidget);
       final drafts = await repository.listDrafts();
       expect(drafts, hasLength(1));
@@ -709,10 +708,7 @@ void main() {
       await _tapText(tester, 'Resume');
 
       expect(find.text('Plumbing'), findsOneWidget);
-      expect(
-        find.text('Pipe under bathroom sink is leaking.'),
-        findsOneWidget,
-      );
+      expect(find.text('Pipe under bathroom sink is leaking.'), findsOneWidget);
 
       await tester.enterText(
         find.byType(TextFormField),
@@ -739,18 +735,14 @@ void main() {
       final repository = MockIssueRepository(store);
 
       await expectLater(
-        LogIssueRepositoryAdapter.saveDraft(
-          repository,
-          (
-            propertyId: 'Green Valley Estates',
-            unitId: 'unit-12a',
-            category: 'Plumbing',
-            urgency: IssueUrgencyChoice.high,
-            description: 'Unauthorized unit write attempt.',
-            photos: const [],
-          ),
-          isTenant: true,
-        ),
+        LogIssueRepositoryAdapter.saveDraft(repository, (
+          propertyId: 'Green Valley Estates',
+          unitId: 'unit-12a',
+          category: 'Plumbing',
+          urgency: IssueUrgencyChoice.high,
+          description: 'Unauthorized unit write attempt.',
+          photos: const [],
+        ), isTenant: true),
         throwsA(isA<IssueAccessDeniedException>()),
       );
       expect(await repository.listDrafts(), isEmpty);
@@ -807,7 +799,7 @@ void main() {
   testWidgets(
     'tenant without a linked unit sees clear error and does not invent a unit',
     (tester) async {
-            final base = MockStore.seeded(initialRole: UserRole.tenant);
+      final base = MockStore.seeded(initialRole: UserRole.tenant);
       const unlinkedTenant = UserProfile(
         id: 'user-tenant-unlinked',
         role: UserRole.tenant,
@@ -862,9 +854,8 @@ void main() {
       );
       expect(await repository.listDrafts(), isEmpty);
 
-      ScaffoldMessenger.of(
-        tester.element(find.byType(TextFormField)),
-      ).hideCurrentSnackBar();
+      ScaffoldMessenger.of(tester.element(find.byType(TextFormField)))
+          .hideCurrentSnackBar();
       await tester.pumpAndSettle();
 
       await _tapText(tester, 'Post to Timeline');
@@ -934,9 +925,8 @@ void main() {
       );
       expect(await repository.listDrafts(), isEmpty);
 
-      ScaffoldMessenger.of(
-        tester.element(find.byType(TextFormField)),
-      ).hideCurrentSnackBar();
+      ScaffoldMessenger.of(tester.element(find.byType(TextFormField)))
+          .hideCurrentSnackBar();
       await tester.pumpAndSettle();
 
       await _tapText(tester, 'Post to Timeline');

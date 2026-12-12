@@ -9,8 +9,8 @@ class TrailStep {
   final String title;
   final String subtitle;
   final TrailState state;
-  final String? badge; // e.g. "UPDATED STATUS"
-  final String? note; // e.g. "Waiting for the tenant to confirm"
+  final String? badge;
+  final String? note;
 
   const TrailStep({
     required this.title,
@@ -21,8 +21,6 @@ class TrailStep {
   });
 }
 
-/// The History trail, built from the issue's events (oldest first), followed
-/// by the step that is still to come. Used for both layouts.
 List<TrailStep> buildTrail(IssueDetailData d) {
   final steps = <TrailStep>[for (final e in d.events) _stepFor(e)];
 
@@ -50,9 +48,9 @@ TrailStep _stepFor(IssueEvent e) {
       : (role == null ? name : '$name (${role.label})');
   final when = fmtDateTime(e.createdAt);
 
-  // Show the tenant's own words on a reschedule request, not the default text.
   final message = e.message;
-  final showNote = e.type == IssueEventType.rescheduleRequested &&
+  final showNote =
+      e.type == IssueEventType.rescheduleRequested &&
       message != null &&
       message.isNotEmpty &&
       message != 'Reschedule requested';

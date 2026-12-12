@@ -1,7 +1,5 @@
 import 'enums.dart';
 
-/// One row of the History trail (table `issue_events`).
-/// Written only by the database (triggers and status/schedule functions).
 class IssueEvent {
   const IssueEvent({
     required this.id,
@@ -21,7 +19,6 @@ class IssueEvent {
   final String? actorId;
   final String? message;
 
-  /// Filled from the joined profile, for display ("Reported by Alex (Tenant)").
   final String? actorName;
   final UserRole? actorRole;
 

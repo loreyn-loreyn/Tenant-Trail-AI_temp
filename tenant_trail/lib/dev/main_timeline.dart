@@ -1,10 +1,3 @@
-// Personal preview entry. Runs the timeline + issue details without login or
-// the real shell:
-//   flutter run -t lib/dev/main_timeline.dart
-//
-// It runs in Mock Mode and signs in as the demo landlord or the demo tenant.
-// The bottom nav here is a PLACEHOLDER for previewing only.
-// The real nav bar and role switching belong to the shell owner.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -26,9 +19,6 @@ class _Preview extends ConsumerStatefulWidget {
 class _PreviewState extends ConsumerState<_Preview> {
   bool _landlord = true;
 
-  // Keeps edited details for the session (temporary, until step 8).
-
-
   @override
   void initState() {
     super.initState();
@@ -36,7 +26,6 @@ class _PreviewState extends ConsumerState<_Preview> {
   }
 
   void _setLandlord(bool value) {
-    // Sign in as the other demo user first, so the new screen loads their data.
     ensureMockRoleSession(
       ref.container,
       value ? UserRole.landlord : UserRole.tenant,
@@ -50,7 +39,6 @@ class _PreviewState extends ConsumerState<_Preview> {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(useMaterial3: true),
       home: Scaffold(
-        // Small bar only for switching roles while previewing.
         appBar: AppBar(
           toolbarHeight: 40,
           title: Text(
@@ -62,7 +50,6 @@ class _PreviewState extends ConsumerState<_Preview> {
             const SizedBox(width: 8),
           ],
         ),
-        // Builder gives a context below the MaterialApp's Navigator.
         body: Builder(
           builder: (context) => Stack(
             children: [
@@ -73,7 +60,6 @@ class _PreviewState extends ConsumerState<_Preview> {
                           context: context,
                           issueId: issue.id,
                           role: UserRole.landlord,
-                          
                         ),
                       )
                     : TenantTimelineScreen(
@@ -81,7 +67,6 @@ class _PreviewState extends ConsumerState<_Preview> {
                           context: context,
                           issueId: issue.id,
                           role: UserRole.tenant,
-                          
                         ),
                       ),
               ),
@@ -102,11 +87,9 @@ class _PreviewState extends ConsumerState<_Preview> {
   }
 }
 
-/// Floating bottom nav: Home, Timeline, centre Log Issue, Profile.
 class _PreviewBottomNav extends StatelessWidget {
   const _PreviewBottomNav({required this.selected});
 
-  /// 0 = Home, 1 = Timeline, 3 = Profile
   final int selected;
 
   static const _active = Color(0xFFB5541C);
@@ -168,7 +151,6 @@ class _PreviewBottomNav extends StatelessWidget {
     );
   }
 
-  // Centre button, raised above the bar.
   Widget _logIssue() {
     return Expanded(
       child: Column(

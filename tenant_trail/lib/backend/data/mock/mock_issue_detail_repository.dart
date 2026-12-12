@@ -9,10 +9,6 @@ import '../../repositories/issue_detail_repository.dart';
 import '../../repositories/issue_repository.dart';
 import 'mock_store.dart';
 
-/// Mock version of [IssueDetailRepository]. Applies the same rules as
-/// supabase/migrations/0002_issue_details.sql: only the landlord changes
-/// status or proposes a time, and only the person who did not propose the
-/// time can confirm it or ask for another one.
 class MockIssueDetailRepository implements IssueDetailRepository {
   MockIssueDetailRepository(this._store);
 
@@ -26,7 +22,6 @@ class MockIssueDetailRepository implements IssueDetailRepository {
     }
   }
 
-  /// Returns the issue if the signed-in user may see it.
   Issue _loadIssue(String issueId) {
     final issue = _store.issues[issueId];
     if (issue == null || issue.isDraft) throw const IssueNotFoundException();
@@ -81,7 +76,7 @@ class MockIssueDetailRepository implements IssueDetailRepository {
     }
 
     final updated = _setStatus(issue, to);
-       _store.addEvent(issueId, _eventTypeFor(to), user.userId);
+    _store.addEvent(issueId, _eventTypeFor(to), user.userId);
     if (to == IssueStatus.acknowledged) {
       _store.addEvent(
         issueId,
@@ -93,13 +88,13 @@ class MockIssueDetailRepository implements IssueDetailRepository {
   }
 
   IssueEventType _eventTypeFor(IssueStatus status) => switch (status) {
-        IssueStatus.reported => IssueEventType.reported,
-        IssueStatus.acknowledged => IssueEventType.acknowledged,
-        IssueStatus.scheduled => IssueEventType.scheduled,
-        IssueStatus.inProgress => IssueEventType.inProgress,
-        IssueStatus.resolved => IssueEventType.resolved,
-        IssueStatus.declined => IssueEventType.declined,
-      };
+    IssueStatus.reported => IssueEventType.reported,
+    IssueStatus.acknowledged => IssueEventType.acknowledged,
+    IssueStatus.scheduled => IssueEventType.scheduled,
+    IssueStatus.inProgress => IssueEventType.inProgress,
+    IssueStatus.resolved => IssueEventType.resolved,
+    IssueStatus.declined => IssueEventType.declined,
+  };
 
   @override
   Future<IssueSchedule> proposeSchedule({
@@ -140,8 +135,6 @@ class MockIssueDetailRepository implements IssueDetailRepository {
     return schedule;
   }
 
-  /// The schedule the signed-in user may answer: it must be proposed, and
-  /// they must not be the person who proposed it.
   IssueSchedule _requireAnswerableSchedule(MockUserSession user, Issue issue) {
     final schedule = _store.schedules[issue.id];
     if (schedule == null ||
@@ -225,7 +218,7 @@ class MockIssueDetailRepository implements IssueDetailRepository {
     return note;
   }
 
-    @override
+  @override
   Stream<List<IssueNote>> watchNotes(String issueId) {
     late final StreamController<List<IssueNote>> controller;
     StreamSubscription<String>? subscription;
@@ -239,7 +232,6 @@ class MockIssueDetailRepository implements IssueDetailRepository {
           controller.close();
           return;
         }
-        // Subscribe before the first list, so no change is missed.
         subscription = _store.noteChanges.listen((changedIssueId) {
           if (changedIssueId == issueId) {
             controller.add(_store.notesForIssue(issueId));

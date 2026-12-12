@@ -11,22 +11,32 @@ typedef RepairIssueDraft = ({
   List<XFile> photos,
 });
 
-typedef SaveIssueDraft =
-    Future<String> Function(RepairIssueDraft draft, {String? issueId});
+typedef SaveIssueDraft = Future<String> Function(
+  RepairIssueDraft draft, {
+  String? issueId,
+});
 
 typedef UploadIssuePhoto = Future<void> Function(String issueId, XFile photo);
 
-typedef UploadTrackedIssuePhoto =
-    Future<String> Function(String issueId, XFile photo);
+typedef UploadTrackedIssuePhoto = Future<String> Function(
+  String issueId,
+  XFile photo,
+);
 
-typedef DeleteIssuePhoto =
-    Future<void> Function(String issueId, String photoId);
+typedef DeleteIssuePhoto = Future<void> Function(
+  String issueId,
+  String photoId,
+);
 
 typedef PublishIssueDraft = Future<void> Function(String issueId);
 
 typedef DeleteIssueDraft = Future<void> Function(String issueId);
 
-typedef RestoredDraftPhoto = ({String id, String storagePath, String? signedUrl});
+typedef RestoredDraftPhoto = ({
+  String id,
+  String storagePath,
+  String? signedUrl,
+});
 
 typedef LoadedIssueDraft = ({
   String issueId,

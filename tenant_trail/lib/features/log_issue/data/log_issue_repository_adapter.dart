@@ -40,18 +40,10 @@ class LogIssueRepositoryAdapter {
   }) => (
     createOrUpdateDraft:
         saveDraftOverride ??
-        (draft, {issueId}) => saveDraft(
-          repository,
-          draft,
-          issueId: issueId,
-          isTenant: isTenant,
-        ),
-    uploadTrackedPhoto: (issueId, photo) => compressAndUploadPhoto(
-      repository,
-      issueId,
-      photo,
-      compress: compress,
-    ),
+        (draft, {issueId}) =>
+            saveDraft(repository, draft, issueId: issueId, isTenant: isTenant),
+    uploadTrackedPhoto: (issueId, photo) =>
+        compressAndUploadPhoto(repository, issueId, photo, compress: compress),
     deleteUploadedPhoto: (issueId, photoId) =>
         deletePhoto(repository, issueId, photoId),
     publishDraft: (issueId) => publishDraft(repository, issueId),
@@ -70,11 +62,12 @@ class LogIssueRepositoryAdapter {
     }
   }
 
-  static Urgency toBackendUrgency(IssueUrgencyChoice choice) => switch (choice) {
-    IssueUrgencyChoice.low => Urgency.low,
-    IssueUrgencyChoice.mid => Urgency.mid,
-    IssueUrgencyChoice.high => Urgency.high,
-  };
+  static Urgency toBackendUrgency(IssueUrgencyChoice choice) =>
+      switch (choice) {
+        IssueUrgencyChoice.low => Urgency.low,
+        IssueUrgencyChoice.mid => Urgency.mid,
+        IssueUrgencyChoice.high => Urgency.high,
+      };
 
   static IssueUrgencyChoice toFrontendUrgency(Urgency urgency) =>
       switch (urgency) {
@@ -148,10 +141,8 @@ class LogIssueRepositoryAdapter {
     String issueId,
   ) => repository.publishDraft(issueId);
 
-  static Future<void> deleteDraft(
-    IssueRepository repository,
-    String issueId,
-  ) => repository.deleteDraft(issueId);
+  static Future<void> deleteDraft(IssueRepository repository, String issueId) =>
+      repository.deleteDraft(issueId);
 
   static Future<List<LoadedIssueDraft>> listDrafts(
     IssueRepository repository,

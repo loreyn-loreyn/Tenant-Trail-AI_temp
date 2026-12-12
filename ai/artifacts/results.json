@@ -1,11 +1,11 @@
 {
   "test_count": 57,
-  "supported_test_count": 49,
+  "supported_test_count": 50,
   "vocabulary_size": 470,
   "raw_top_1_correct": 44,
-  "raw_top_1_accuracy": 0.8979591836734694,
-  "majority_baseline_accuracy": 0.14285714285714285,
-  "macro_f1": 0.8929070929070929,
+  "raw_top_1_accuracy": 0.88,
+  "majority_baseline_accuracy": 0.16,
+  "macro_f1": 0.8747252747252748,
   "policy": {
     "minimum_terms": 1,
     "minimum_margin": 0.75
@@ -14,13 +14,13 @@
   "suggestions_shown": 41,
   "suggestions_correct": 38,
   "accuracy_when_shown": 0.926829268292683,
-  "manual_review_deferred": 6,
-  "manual_review_expected": 8,
+  "manual_review_deferred": 5,
+  "manual_review_expected": 7,
   "per_category": {
     "Appliances": {
-      "precision": 1.0,
+      "precision": 0.875,
       "recall": 1.0,
-      "f1": 1.0,
+      "f1": 0.9333333333333333,
       "support": 7
     },
     "Cleaning and Sanitation": {
@@ -49,9 +49,9 @@
     },
     "Structural Damage": {
       "precision": 1.0,
-      "recall": 0.5714285714285714,
-      "f1": 0.7272727272727273,
-      "support": 7
+      "recall": 0.5,
+      "f1": 0.6666666666666666,
+      "support": 8
     },
     "Water Leakage": {
       "precision": 0.75,
@@ -119,7 +119,7 @@
       "Plumbing": 0,
       "Structural Damage": 3,
       "Water Leakage": 1,
-      "Manual review": 3
+      "Manual review": 4
     },
     "Water Leakage": {
       "Appliances": 0,
@@ -139,7 +139,7 @@
       "Plumbing": 0,
       "Structural Damage": 0,
       "Water Leakage": 0,
-      "Manual review": 6
+      "Manual review": 5
     }
   },
   "predictions": [
@@ -310,6 +310,14 @@
       "log_margin": 1.60547008644863,
       "known_terms": 4,
       "suggestion": "Structural Damage"
+    },
+    {
+      "description": "Basag ang doorknob.",
+      "expected": "Structural Damage",
+      "top_category": "Appliances",
+      "log_margin": 0.0,
+      "known_terms": 0,
+      "suggestion": null
     },
     {
       "description": "The microwave turns on but it does not warm the meal.",
@@ -582,14 +590,6 @@
       "log_margin": 0.9351707224729111,
       "known_terms": 6,
       "suggestion": "Electrical"
-    },
-    {
-      "description": "Basag ang doorknob.",
-      "expected": "Manual review",
-      "top_category": "Appliances",
-      "log_margin": 0.0,
-      "known_terms": 0,
-      "suggestion": null
     },
     {
       "description": "Can someone check the unit tomorrow?",

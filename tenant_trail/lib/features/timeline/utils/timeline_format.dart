@@ -1,4 +1,3 @@
-/// "2 hours ago", "Yesterday", "Mar 4".
 String timeAgo(DateTime createdAt) {
   final diff = DateTime.now().difference(createdAt);
   if (diff.inMinutes < 60) return '${diff.inMinutes} min ago';
@@ -6,13 +5,22 @@ String timeAgo(DateTime createdAt) {
   if (diff.inDays == 1) return 'Yesterday';
   if (diff.inDays < 7) return '${diff.inDays} days ago';
   const m = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
   return '${m[createdAt.month - 1]} ${createdAt.day}';
 }
 
-/// "Mark Torres" -> "MT". Returns "?" when there is no name.
 String initialsOf(String? name) {
   final initials = (name ?? '')
       .trim()

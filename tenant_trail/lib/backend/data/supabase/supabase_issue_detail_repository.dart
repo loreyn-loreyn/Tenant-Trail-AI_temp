@@ -9,9 +9,6 @@ import '../../models/issue_schedule.dart';
 import '../../repositories/issue_detail_repository.dart';
 import '../../repositories/issue_repository.dart';
 
-/// Supabase version of [IssueDetailRepository]. Status and schedule changes
-/// call the database functions from 0002_issue_details.sql, which enforce the
-/// same rules as the mock.
 class SupabaseIssueDetailRepository implements IssueDetailRepository {
   SupabaseIssueDetailRepository(this._client, this._issues);
 
@@ -22,7 +19,6 @@ class SupabaseIssueDetailRepository implements IssueDetailRepository {
 
   final SupabaseClient _client;
 
-  /// Used for photos, so signed URLs are created in one place.
   final IssueRepository _issues;
 
   String _requireUserId() {
@@ -35,8 +31,6 @@ class SupabaseIssueDetailRepository implements IssueDetailRepository {
     return userId;
   }
 
-  /// Database errors look like "CODE: friendly text" (see 0002). Map the code
-  /// to the shared exception classes.
   Never _fail(PostgrestException error) {
     final match = RegExp(
       r'^([A-Z_]+):\s*(.*)$',
@@ -58,14 +52,12 @@ class SupabaseIssueDetailRepository implements IssueDetailRepository {
       case 'NOTHING_TO_RESCHEDULE':
         throw IssueValidationException(text);
     }
-    // 42501 = row level security refused the insert.
     if (error.code == '42501') {
       throw const IssueAccessDeniedException();
     }
     throw IssueRepositoryException(error.message);
   }
 
-  /// rpc returns one row for these functions, but accept a list as well.
   Map<String, dynamic> _asRow(dynamic result) {
     if (result is List) {
       if (result.isEmpty) {
@@ -134,7 +126,6 @@ class SupabaseIssueDetailRepository implements IssueDetailRepository {
   @override
   Future<IssueDetailData> getIssueDetail(String issueId) async {
     _requireUserId();
-    // Issue first, so a missing or hidden issue fails cleanly.
     final issue = await _fetchIssue(issueId);
     final events = await _fetchEvents(issueId);
     final notes = await _fetchNotes(issueId);
@@ -236,9 +227,6 @@ class SupabaseIssueDetailRepository implements IssueDetailRepository {
     }
   }
 
-  /// Emits the full list now, then again whenever a note in this issue
-  /// changes. The realtime row has no author name, so the list is fetched
-  /// again with the profile join each time.
   @override
   Stream<List<IssueNote>> watchNotes(String issueId) async* {
     _requireUserId();
